@@ -13,13 +13,16 @@ Help me improve this game: https://github.com/Its-Choudhary/jodhpur-block-city
 It is a block-style game of the real city of Jodhpur. I want to make one street match real life.
 
 I am not a programmer. Do the technical work yourself and explain each step in simple words.
-1. Copy (fork and clone) the project. Read CLAUDE.md and .claude/skills/improve-area/SKILL.md first.
-2. Ask me which place I want to fix, and which of these I have:
-   A) my own photos, B) I describe it from memory, C) nothing.
-   If I have nothing, open Google Street View in your browser and look at the place yourself, from
-   all sides. Tell me what you see before you build. Only look: do not save or copy its pictures.
-3. Build it, run the checks and show me pictures from the game. Fix what I say is wrong.
-4. When I am happy, open a pull request to Its-Choudhary/jodhpur-block-city and list what is
+1. Copy (fork and clone) the project. Read CLAUDE.md, docs/BUILD-GUIDE.md and docs/STYLE.md first.
+2. Ask me which place I want to fix. Find its real coordinates (latitude, longitude) and check
+   with "npm run where" that it is the right spot. Show me how it looks in the game now.
+3. Ask me which of these I have: A) my own photos, B) I describe it from memory, C) nothing.
+   If I have nothing, open Google Street View in your browser at the same coordinates and look
+   north, east, south and west yourself. Tell me what you see before you build. Only look: do
+   not save or copy its pictures.
+4. Build it with the parts from docs/STYLE.md so that it fits the rest of the game. Run the
+   checks, make pictures of the game from the same spots and compare. Fix what I say is wrong.
+5. When I am happy, open a pull request to Its-Choudhary/jodhpur-block-city and list what is
    a fact and what is a guess.
 If you cannot open files or run commands here, tell me which app I need instead.
 ```
@@ -41,11 +44,36 @@ Pick what is easiest for you. Your AI will ask.
 ### What happens, step by step
 
 1. **You paste the message.** Your AI copies the project.
-2. **You name a place.** A circle, a school, a shop, 100 metres of your street.
-3. **It finds out how the place looks,** from your photos, your memory or Street View.
-4. **It builds the place and shows you pictures from the game.** You say what is wrong: "the wall is higher", "the shop is on the other side".
-5. **It sends the change here,** as a "pull request". A machine checks it and a person looks at it.
-6. **It goes into the game.** A few minutes later everybody can walk through your street. 🎉
+2. **You name a place.** A circle, a school, a shop, 100 metres of your street. A name, two coordinates or a map link is enough.
+3. **It goes to the same spot in the game** and shows you how it looks now.
+4. **It finds out how the place really looks,** from your photos, your memory or Street View.
+5. **It builds the place and shows you new pictures.** You say what is wrong: "the wall is higher", "the shop is on the other side".
+6. **It sends the change here,** as a "pull request". A machine checks it and a person looks at it.
+7. **It goes into the game.** A few minutes later everybody can walk through your street. 🎉
+
+## 📍 Jump to your street in the game
+
+The game has the **same coordinates as real life**. So you, your friends and your AI always find the same spot.
+
+1. **Get the two numbers.** In Google Maps or [OpenStreetMap](https://www.openstreetmap.org): right click on the place (on a phone: press long). You see something like `26.2945, 73.0243`.
+2. **Put them behind the game address:**
+   [`https://its-choudhary.github.io/jodhpur-block-city/?at=26.2945,73.0243`](https://its-choudhary.github.io/jodhpur-block-city/?at=26.2945,73.0243)
+   Or in the game: *Famous places → Go to coordinates*. A map link works too.
+3. **Look around.** A box shows the real coordinates and what you look at. Press **O** for a picture. Press **I** to copy the place (on a phone, use the buttons in the box), paste it to your AI and write what is wrong: "this house is blue and has 3 floors".
+
+![Builder mode: real coordinates, direction and what you look at](docs/pictures/builder-mode.jpg)
+
+## 📚 The guides
+
+Simple steps, for you and for your AI.
+
+| Guide | What is in it |
+|---|---|
+| [Make a street match real life](docs/BUILD-GUIDE.md) | the whole way: coordinates, Street View, building, comparing, sending |
+| [Style and parts](docs/STYLE.md) | which walls, shops, trees and colours fit, with pictures and the code for each |
+| [Run the game on your computer](docs/RUN-THE-GAME.md) | Electron and browser step by step, all commands, help when something fails |
+| [Places that need help](docs/AREAS.md) | the list, with coordinates |
+| [Rules](CONTRIBUTING.md) | what is allowed and what is not |
 
 ### What you need
 
@@ -76,11 +104,13 @@ Pick what is easiest for you. Your AI will ask.
 
 ## Controls
 
-**Phone or tablet:** hold it sideways. Left thumb walks or steers, right side of the screen looks around, buttons do the rest. Tap the small map for the big one. On Android, "Add to Home screen" gives full screen. On an iPhone the browser bar stays.
+**Phone or tablet:** hold it sideways. Left thumb walks or steers, right side of the screen looks around, buttons do the rest. Tap the small map for the big one. The back button of the phone goes one step back in the menus.
 
-**Laptop:** `W A S D` walk and drive, mouse looks, `F` gets in and out of a car, `E` talks, buys and reads, `Space` jumps or pulls the handbrake, `Shift` runs, `M` map, `V` camera, `T` fly, `B` binoculars, `Esc` pause. The full list is under *Controls* in the game.
+**Laptop:** `W A S D` walk and drive, mouse looks, `F` gets in and out of a car, `E` talks, buys and reads, `Space` jumps or pulls the handbrake, `Shift` runs, `M` map, `V` camera, `T` fly, `B` binoculars, `X` full screen, `Esc` pause. The full list is under *Controls* in the game.
 
-If it is slow, choose *Settings → Graphics → Very low*.
+**Full screen:** press the orange button at the top right, or `X` on a laptop. The game then covers everything, without the browser bar. An iPhone does not allow this for web pages: tap *Share → Add to Home Screen* and open the game from there.
+
+Phones start with *High* graphics. If your phone is too slow for it, the game lowers them by itself. You can also choose *Settings → Graphics → Very low*.
 
 ## Why it needs you
 
@@ -88,13 +118,16 @@ Famous places are built by hand, but **most ordinary streets are still guesses**
 
 ## Run it on your own computer
 
-You need [Node.js](https://nodejs.org) 20 or newer.
+Only needed if you want to change it. You need [Node.js](https://nodejs.org) 20 or newer.
 
 ```bash
-npm install
-npm start          # the desktop version
-npm run web        # the browser version at http://localhost:8080
+npm install                        # once: gets Electron, the program that shows the game window
+npm start                          # the game in its own window
+npm run go -- 26.2945 73.0243      # the same, right at a real place
+npm run web                        # or in the browser at http://localhost:8080
 ```
+
+Never done this before? [Every click is explained here](docs/RUN-THE-GAME.md), with a message your AI can use to do it for you.
 
 How the game works inside: [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).
 

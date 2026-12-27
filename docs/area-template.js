@@ -5,8 +5,10 @@
   const { def, plaque } = LM, { FR, word, tree, bush } = LM.H, { wall, rail, kerb, gate, bench, stall, cart, park, trees, lampP, board, ok } = LM.K;
   const ground = (x, y) => LM.W().terr(x, y), FLAT = TX.flat;
 
-  // 1. Where: x = metres east, y = metres SOUTH ("npm run where -- 26.2945 73.0243" gives them). Angle 0 looks east, Math.PI / 2 looks south.
-  const X = 5000, Y = 12000, ANGLE = 0;
+  // 1. Where: the REAL coordinates (latitude, longitude) of the middle of the place. "npm run where -- 26.2945 73.0243" shows them for every spot.
+  // X, Y are then metres in the game: x to the east, y to the SOUTH. Angle 0 looks east, Math.PI / 2 looks south; G.fromCompass(90) = a compass heading.
+  const [X, Y] = G.geo(26.336500, 72.950000), ANGLE = 0; // this example stands on empty ground in the north west: put your own numbers here
+  // Another real point in metres, for example the corner of a wall: G.geo(26.267200, 72.980300)
   // P(u, v) = a point u metres along ANGLE and v metres to its right, counted from the middle of the place
   const P = FR(X, Y, ANGLE);
   const inside = (x, y) => { const [u, v] = P.inv(x, y); return Math.abs(u) < 16 && Math.abs(v) < 12; };

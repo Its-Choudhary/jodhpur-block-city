@@ -11,8 +11,12 @@
     "url": "git+https://github.com/Its-Choudhary/jodhpur-block-city.git"
   },
   "main": "main.js",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "electron .",
+    "go": "node tools/go.mjs",
     "web": "node tools/serve.mjs",
     "build": "node tools/build.mjs",
     "check": "node tools/check.mjs",

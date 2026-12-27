@@ -5,7 +5,7 @@ labels: ["map"]
 body:
   - type: input
     id: where
-    attributes: { label: "Which place?", description: "Name and area. Coordinates help: open the place on openstreetmap.org and copy the numbers.", placeholder: "Akhaliya Circle, Chopasni Road" }
+    attributes: { label: "Which place?", description: "Name and the real coordinates. Easiest: stand there in the game, press N, then I (phone: Copy for AI) and paste the text here. Or right click on the place on openstreetmap.org and copy the numbers.", placeholder: "Akhaliya Circle, 26.2778, 72.9915" }
     validations: { required: true }
   - type: textarea
     id: wrong

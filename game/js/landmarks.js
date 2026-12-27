@@ -2,7 +2,7 @@
 (function (root) {
   const G = root.G, TX = G.TX, LM = (G.LM = { defs: [], solids: [], ramps: [], holes: [], pits: [], spots: {}, people: [], info: [], words: [], lights: [] }); let W, cur = null;
   const SAND = [222, 172, 128], RED = [206, 142, 106], FORTC = [216, 164, 128], CREAM = [240, 220, 186], MARB = [252, 250, 246], GOLD = [240, 192, 78], UM = [232, 186, 132], WOOD = [255, 255, 255];
-  const def = (id, x, y, r, build, o = {}) => LM.defs.push(Object.assign({ id, x, y, r, build }, o));
+  const def = (id, x, y, r, build, o = {}) => LM.defs.push(Object.assign({ id, x, y, r, build, src: typeof document === 'undefined' || !document.currentScript ? undefined : document.currentScript.src.replace(/^.*\/js\//, '').replace(/\.js.*$/, '') }, o));
   // ---------- building kit ----------
   class Kit { // wraps a mesh builder; every shape can also become a solid
     constructor(m, I) { this.m = m; this.I = I || m; }

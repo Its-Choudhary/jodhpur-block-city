@@ -9,9 +9,11 @@ Work in small rounds and let the user see pictures early. The user knows the pla
 
 ## 1. Find it
 
-- Get coordinates. From the user, or search OpenStreetMap (`https://nominatim.openstreetmap.org/search?q=...&format=json`, one polite request). Not from Google Maps.
-- `npm run where -- LAT LON`. Is there already a hand-made place? Then improve that file instead of building on top, and tell the user.
-- `npm run shot -- LAT LON --name before-1 --dir 0` and three more directions. Show the user what stands there now. Keep these for the pull request.
+- Read `docs/BUILD-GUIDE.md` and `docs/STYLE.md` once. They explain every step below in detail.
+- Get the real coordinates: from the user, from a link they give, `npm run where -- "name"`, or search OpenStreetMap (`https://nominatim.openstreetmap.org/search?q=...&format=json`, one polite request).
+- `npm run where -- LAT LON`. Right spot? Compare road and place names with what the user said. Is there already a hand-made place? Then improve that file instead of building on top, and tell the user.
+- `npm run shot -- LAT LON --around --name before`: north, east, south, west from this spot. Look at them, show the user what stands there now, keep them for the pull request.
+- The user wants to look around too? `npm run go -- LAT LON`, or the online link with `?at=LAT,LON`.
 - Limit the job: one circle, one building, or 100-200 m of one street. Suggest a cut if it is more.
 
 ## 2. Collect facts
@@ -22,7 +24,7 @@ First ask which one the user has:
 - **B, memory:** ask the questions below.
 - **C, nothing:** look in Google Street View yourself.
 
-**How to do C.** Open the place in your browser tool (`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=LAT,LON&heading=0`, heading 0 = north, 90 = east). Stand at 2 to 5 spots of this one place and look in all four directions. For each side write down in words: buildings, floors, colours, boards, walls, dividers, trees. Note the month and year of the picture; it can be old. Only look: no saved pictures, no tracing or measuring, no scripts, no series of places. Do not sign in, and leave a page that asks for a robot check. Do not write down faces, number plates or private people. Then tell the user what you saw and ask what has changed since. No browser tool, or no Street View there? Ask the user to open it and tell you what they see, or use Mapillary.
+**How to do C.** Open the place in your browser tool (`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=LAT,LON&heading=0`, heading 0 = north, 90 = east). Stand at 2 to 5 spots of this one place and look at heading 0, 90, 180 and 270. These are the same directions as in your `--around` pictures, so compare one by one. For each side write down in words: buildings, floors, colours, boards, walls, dividers, trees. Note the month and year of the picture; it can be old. Only look: no saved pictures, no tracing or measuring, no scripts, no series of places. Do not sign in, and leave a page that asks for a robot check. Do not write down faces, number plates or private people. Then tell the user what you saw and ask what has changed since. No browser tool, or no Street View there? Ask the user to open it and tell you what they see, or use Mapillary.
 
 Then ask in one short list, only what is missing. Good questions:
 
@@ -39,11 +41,11 @@ Tell the user the list "facts / guesses" before building.
 
 ## 3. Build
 
-- `cp docs/area-template.js game/js/areas/<short-name>.js` (small letters, numbers, "-"). First comment line: what it is and the sources.
+- `cp docs/area-template.js game/js/areas/<short-name>.js` (small letters, numbers, "-"). First comment line: what it is and the sources. Middle of the place: `G.geo(LAT, LON)`, and every other real point too.
 - Build in this order: ground and roads, big buildings, walls and gates, circle or divider, boards, trees, small things, lights, parked vehicles. Keep lines short enough to read.
 - Set `clear` for map houses that you replace. For ordinary houses beside the road do not build new ones: use `LM.looks` and `LM.heights` with the house numbers.
 - Nothing solid on a road. Trees stand beside the road; crowns start above 2.5 m so that drivers can see.
-- Reuse the helpers. Repeat things with loops and `G.hash(i)` for small differences.
+- Use the parts, patterns and colours of `docs/STYLE.md`. Same amount of detail as the neighbours. Reuse the helpers. Repeat things with loops and `G.hash(i)` for small differences.
 
 ## 4. Look and correct
 
@@ -51,7 +53,7 @@ Tell the user the list "facts / guesses" before building.
 npm run build -- quick && npm run check && npm run shot -- <short-name>
 ```
 
-Open every picture yourself first. Common mistakes: wrong side of the road (y goes SOUTH), text on the back of a board (angle = the side it looks to), floating or sunken parts on a slope (take `ground(x, y)` at each part), too bright at night, a wall across a lane.
+And `npm run shot -- LAT LON --around --name after` from the same spots as before. Open every picture yourself first and compare it with your notes, heading by heading. Common mistakes: wrong side of the road (y goes SOUTH), text on the back of a board (angle = the side it looks to), floating or sunken parts on a slope (take `ground(x, y)` at each part), too bright at night, a wall across a lane.
 
 Then show the user the pictures and ask "what is wrong?". Repeat until they say it looks like the real place. Usually three or four rounds.
 
