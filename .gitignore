@@ -14,6 +14,8 @@ node_modules/
 /tools/viz.mjs
 # large raw map pictures (230 MB). Only tools/bake.mjs needs them; tools/fetch-raster.mjs and tools/fetch-s2.mjs get them again
 /tools/src/*
+!/tools/src/circles.json
+!/tools/src/grounds.json
 !/tools/src/named.json
 !/tools/src/nodes1.json
 !/tools/src/nodes2.json
