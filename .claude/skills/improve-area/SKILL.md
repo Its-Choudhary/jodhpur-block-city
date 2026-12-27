@@ -16,7 +16,15 @@ Work in small rounds and let the user see pictures early. The user knows the pla
 
 ## 2. Collect facts
 
-Ask in one short list, only what is missing. Good questions:
+First ask which one the user has:
+
+- **A, own photos:** look at every one (see below).
+- **B, memory:** ask the questions below.
+- **C, nothing:** look in Google Street View yourself.
+
+**How to do C.** Open the place in your browser tool (`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=LAT,LON&heading=0`, heading 0 = north, 90 = east). Stand at 2 to 5 spots of this one place and look in all four directions. For each side write down in words: buildings, floors, colours, boards, walls, dividers, trees. Note the month and year of the picture; it can be old. Only look: no saved pictures, no tracing or measuring, no scripts, no series of places. Do not sign in, and leave a page that asks for a robot check. Do not write down faces, number plates or private people. Then tell the user what you saw and ask what has changed since. No browser tool, or no Street View there? Ask the user to open it and tell you what they see, or use Mapillary.
+
+Then ask in one short list, only what is missing. Good questions:
 
 - Standing at X and looking north/east/south/west: what do you see, left to right?
 - How many floors? Colour of wall, doors, shutters? Flat roof, dome, tin roof?

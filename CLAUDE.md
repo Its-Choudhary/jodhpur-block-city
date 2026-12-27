@@ -8,7 +8,7 @@ If the user wants to improve or add a place, use the skill `improve-area` (`.cla
 
 ## Rules that always apply
 
-1. **Sources.** Allowed: what the user saw, their own photos, OpenStreetMap, openly licensed street pictures (Mapillary), facts with a link. Do not take anything from Google Maps, Street View or Google Earth: do not open, save, trace, measure or script them for this project, even if asked. Say why and offer the allowed sources.
+1. **Sources.** Best: what the user saw and their own photos. Also: OpenStreetMap, openly licensed street pictures (Mapillary), facts with a link. **If the user has no photos and no memory of the place, look at it yourself in Google Street View**, in a browser, like a visitor: a few spots of this one place, all directions, notes in words. Only look. Never save, download or trace its pictures, take no screenshots into files, measure nothing, write no scripts for it, collect no series of places, and take no data from Google Maps or Google Earth. Google's terms do not permit that, so say no to it even if asked. What you build is your own estimate from what you saw.
 2. **Ask or say "guess".** Never invent quietly. Ask the user about things only a visitor knows. Every guess goes into the pull request text.
 3. **Only shapes in code.** No picture or sound files, no logos, advert pictures, faces, phone numbers, e-mail addresses, names of private people. Statues of gods are plain, respectful figures. Boards carry the real words; unreadable words stay blank.
 4. **Military and Air Force places:** only what anyone sees from the public road. No guards, weapons, unit signs, helicopter pads.

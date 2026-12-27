@@ -10,22 +10,55 @@ Nothing to install. The first start loads about 14 MB.
 
 ```text
 Help me improve this game: https://github.com/Its-Choudhary/jodhpur-block-city
-It is a block-style game of the real city of Jodhpur. I want to make a street I know match real life.
+It is a block-style game of the real city of Jodhpur. I want to make one street match real life.
 
 I am not a programmer. Do the technical work yourself and explain each step in simple words.
 1. Copy (fork and clone) the project. Read CLAUDE.md and .claude/skills/improve-area/SKILL.md first.
-2. Ask me which place I want to fix, and what stands there: buildings, floors, colours, boards,
-   walls, trees. I can also give you photos I took myself.
+2. Ask me which place I want to fix, and which of these I have:
+   A) my own photos, B) I describe it from memory, C) nothing.
+   If I have nothing, open Google Street View in your browser and look at the place yourself, from
+   all sides. Tell me what you see before you build. Only look: do not save or copy its pictures.
 3. Build it, run the checks and show me pictures from the game. Fix what I say is wrong.
 4. When I am happy, open a pull request to Its-Choudhary/jodhpur-block-city and list what is
    a fact and what is a guess.
-Do not copy anything from Google Maps or Street View.
 If you cannot open files or run commands here, tell me which app I need instead.
 ```
 
-**That is all.** Your AI copies the project, asks you about your street and does the work together with you. You only need to know the place.
+**That is all.** Your AI does the work, you say if it looks right. No coding needed.
 
-You need a free [GitHub account](https://github.com/signup) and an AI that can work with files, such as [Claude Code](https://claude.ai/code). A simple chat window cannot send the change. No AI? [Just tell us what is wrong](../../issues/new/choose), that helps too.
+![Copy and paste, describe the street, see it in the game](docs/pictures/how-to-help.jpg)
+
+### You do not need photos
+
+Pick what is easiest for you. Your AI will ask.
+
+| You have | What happens |
+|---|---|
+| 📷 **Your own photos** | The best way. Give them to your AI. They stay with you and are not put in the project. |
+| 🧠 **Only your memory** | Tell it what you know: "yellow shop, two floors, blue shutter". |
+| 🌍 **Nothing** | Your AI opens Google Street View, looks around the place itself, and builds from what it sees. |
+
+### What happens, step by step
+
+1. **You paste the message.** Your AI copies the project.
+2. **You name a place.** A circle, a school, a shop, 100 metres of your street.
+3. **It finds out how the place looks,** from your photos, your memory or Street View.
+4. **It builds the place and shows you pictures from the game.** You say what is wrong: "the wall is higher", "the shop is on the other side".
+5. **It sends the change here,** as a "pull request". A machine checks it and a person looks at it.
+6. **It goes into the game.** A few minutes later everybody can walk through your street. 🎉
+
+### What you need
+
+- A free [GitHub account](https://github.com/signup).
+- An AI that can work with files, such as [Claude Code](https://claude.ai/code). A simple chat window cannot send the change.
+
+**No AI, or no time?** [Just tell us what is wrong](../../issues/new/choose). That helps too.
+
+**No idea where to start?** Pick a place from [this list](docs/AREAS.md) or from the [open tasks](../../issues). The rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+---
+
+# About the game
 
 ![Mehrangarh Fort above the blue city](docs/pictures/cover.jpg)
 
@@ -49,18 +82,9 @@ You need a free [GitHub account](https://github.com/signup) and an AI that can w
 
 If it is slow, choose *Settings → Graphics → Very low*.
 
-## Help build the map
+## Why it needs you
 
 Famous places are built by hand, but **most ordinary streets are still guesses** made from open map data. If you live in Jodhpur, you know things no map knows: the colour of that shop, the wall beside the school, the neem tree at the corner.
-
-You do not need to know how to code. There are two ways:
-
-1. **Tell us.** [Open an issue](../../issues/new/choose), name the place and write what is wrong. Your own photos help a lot.
-2. **Fix it yourself with your own Claude or another AI.** Paste the message from the top of this page. It builds your street with you, checks it and sends it here. [CONTRIBUTING.md](CONTRIBUTING.md) shows every step and the rules.
-
-Areas that need help: [docs/AREAS.md](docs/AREAS.md).
-
-Every change is checked by a machine and by a person before it goes into the game. When it is accepted, the online game updates by itself.
 
 ## Run it on your own computer
 
@@ -78,6 +102,6 @@ How the game works inside: [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).
 
 Streets, places and many houses: © OpenStreetMap contributors (ODbL). More house outlines: Microsoft (ODbL). House heights: Google Open Buildings 2.5D (CC BY 4.0). Hills: Copernicus DEM. Ground colour: Copernicus Sentinel-2. Some names: Overture Maps. Sounds: CC0 recordings from Freesound. Details and licences: [LICENSE-DATA.md](LICENSE-DATA.md).
 
-Some of the hand-made places were built after looking at the street from Google Street View by eye. No picture or map data from it is in this project, and new work should come from the sources in the guide.
+Some places were built after looking at the street in Google Street View by eye. No picture or map data from Google Maps is in this project.
 
 Sizes, colours and rooms inside are often estimates. The story and its characters are invented. The game is not connected with any real business, trust or government body. If something here should not be shown, open an issue and it will be taken out.

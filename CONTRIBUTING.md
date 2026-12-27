@@ -14,16 +14,17 @@ This uses your own Claude account and its usage.
 
 ```text
 Help me improve this game: https://github.com/Its-Choudhary/jodhpur-block-city
-It is a block-style game of the real city of Jodhpur. I want to make a street I know match real life.
+It is a block-style game of the real city of Jodhpur. I want to make one street match real life.
 
 I am not a programmer. Do the technical work yourself and explain each step in simple words.
 1. Copy (fork and clone) the project. Read CLAUDE.md and .claude/skills/improve-area/SKILL.md first.
-2. Ask me which place I want to fix, and what stands there: buildings, floors, colours, boards,
-   walls, trees. I can also give you photos I took myself.
+2. Ask me which place I want to fix, and which of these I have:
+   A) my own photos, B) I describe it from memory, C) nothing.
+   If I have nothing, open Google Street View in your browser and look at the place yourself, from
+   all sides. Tell me what you see before you build. Only look: do not save or copy its pictures.
 3. Build it, run the checks and show me pictures from the game. Fix what I say is wrong.
 4. When I am happy, open a pull request to Its-Choudhary/jodhpur-block-city and list what is
    a fact and what is a guess.
-Do not copy anything from Google Maps or Street View.
 If you cannot open files or run commands here, tell me which app I need instead.
 ```
 
@@ -31,7 +32,7 @@ If you cannot open files or run commands here, tell me which app I need instead.
 
 **1. Choose a place.** Look in [docs/AREAS.md](docs/AREAS.md) and in the [open issues](../../issues). Write "I am doing this one" in the issue, or open a new one, so that two people do not build the same street.
 
-**2. Look at it.** Go there and take a few photos in all directions, or write down what you remember. Useful things to know:
+**2. Look at it.** Three ways: go there and take a few photos in all directions, write down what you remember, or let your AI look around in Google Street View. Useful things to know:
 
 - What stands on each side, how many floors, which colour?
 - What exactly do the boards say, and in which colours?
@@ -54,7 +55,7 @@ claude
 
 ```text
 Place: Akhaliya Circle, Chopasni Road, Jodhpur (about 26.2778, 72.9915)
-What I know: <write what stands there, or attach your own photos>
+What I know: <write what stands there, or attach your own photos, or write "nothing, look in Street View">
 
 Improve this place in the game so that it matches real life. Read CLAUDE.md first and use the
 improve-area skill. Ask me about anything you cannot know, do not guess silently. Build it, run
@@ -70,9 +71,11 @@ pull request to Its-Choudhary/jodhpur-block-city and list which parts are facts 
 
 **Allowed sources:** your own visit, your own photos, your own memory, [OpenStreetMap](https://www.openstreetmap.org), street pictures with an open licence such as [Mapillary](https://www.mapillary.com), and official or historical facts that you can link.
 
+**Google Street View: look, do not copy.** You or your AI may open it like any visitor, look around the place and build from what you saw, with your own estimates. Street View can be some years old, so say in the pull request that you used it and which month the picture is from. If you know the place, your word counts more than the picture.
+
 **Not allowed:**
 
-- Copying from Google Maps, Street View or Google Earth: no saving, tracing, measuring, scripts or screenshots. Google's terms do not permit it, and it could get this project taken down.
+- Copying from Google Maps, Street View or Google Earth: no saved pictures or screenshots, no tracing or measuring, no scripts that walk through many places, no map data. Google's terms do not permit it, and it could get this project taken down.
 - Pictures or sound files in the game. Everything is built from blocks in code.
 - Logos, advert pictures, phone numbers, faces, names of private people.
 - Military places beyond what anybody sees from the public road. No guards, weapons or signs of units.

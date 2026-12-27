@@ -13,9 +13,10 @@ After (from the game, `npm run shot -- your-area`):
 - [ ] I was there / I live there
 - [ ] My own photos
 - [ ] OpenStreetMap
+- [ ] Looked at Google Street View (month and year of the picture: )
 - [ ] Something else, with a link:
 
-Nothing was copied, traced or measured from Google Maps, Street View or Google Earth.
+Street View was only looked at. No picture was saved or traced, and no map data was taken from Google.
 
 ## Facts and guesses
 

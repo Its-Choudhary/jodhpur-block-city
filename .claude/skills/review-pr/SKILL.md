@@ -39,7 +39,7 @@ npm run build && npm run check && npm run shot -- <area-name>
 
 | Question | Weight |
 |---|---|
-| Is it safe? No strange code, no private data, no copied pictures, no Google source | must |
+| Is it safe? No strange code, no private data, no copied pictures. Looking at Street View is fine when it is named; saved, traced or measured Google material is not | must |
 | Do roads stay open, do missions still work? | must |
 | Is it true? Position, side, floors, colours, words. Compare with OpenStreetMap and with the photos in the request. Are the guesses named? | high |
 | Is it better than before? Compare before and after pictures | high |
