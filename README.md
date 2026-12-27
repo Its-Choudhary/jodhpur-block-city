@@ -6,6 +6,27 @@ The real city of Jodhpur, India, as a free block-style open-world game. Drive, w
 
 Nothing to install. The first start loads about 14 MB.
 
+# 👇 Want to fix your street? Copy this message and paste it into your Claude or your AI
+
+```text
+Help me improve this game: https://github.com/Its-Choudhary/jodhpur-block-city
+It is a block-style game of the real city of Jodhpur. I want to make a street I know match real life.
+
+I am not a programmer. Do the technical work yourself and explain each step in simple words.
+1. Copy (fork and clone) the project. Read CLAUDE.md and .claude/skills/improve-area/SKILL.md first.
+2. Ask me which place I want to fix, and what stands there: buildings, floors, colours, boards,
+   walls, trees. I can also give you photos I took myself.
+3. Build it, run the checks and show me pictures from the game. Fix what I say is wrong.
+4. When I am happy, open a pull request to Its-Choudhary/jodhpur-block-city and list what is
+   a fact and what is a guess.
+Do not copy anything from Google Maps or Street View.
+If you cannot open files or run commands here, tell me which app I need instead.
+```
+
+**That is all.** Your AI copies the project, asks you about your street and does the work together with you. You only need to know the place.
+
+You need a free [GitHub account](https://github.com/signup) and an AI that can work with files, such as [Claude Code](https://claude.ai/code). A simple chat window cannot send the change. No AI? [Just tell us what is wrong](../../issues/new/choose), that helps too.
+
 ![Mehrangarh Fort above the blue city](docs/pictures/cover.jpg)
 
 | | |
@@ -35,7 +56,7 @@ Famous places are built by hand, but **most ordinary streets are still guesses**
 You do not need to know how to code. There are two ways:
 
 1. **Tell us.** [Open an issue](../../issues/new/choose), name the place and write what is wrong. Your own photos help a lot.
-2. **Fix it yourself with your own Claude.** Copy this project, paste one ready-made message into Claude, and it builds your street, checks it and sends it here. [CONTRIBUTING.md](CONTRIBUTING.md) shows every step.
+2. **Fix it yourself with your own Claude or another AI.** Paste the message from the top of this page. It builds your street with you, checks it and sends it here. [CONTRIBUTING.md](CONTRIBUTING.md) shows every step and the rules.
 
 Areas that need help: [docs/AREAS.md](docs/AREAS.md).
 
