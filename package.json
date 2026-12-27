@@ -1,0 +1,26 @@
+{
+  "name": "jodhpur-block-city",
+  "productName": "Jodhpur Block City",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A free block-style open-world game set in a true-scale 3D Jodhpur, Rajasthan.",
+  "author": "Its-Choudhary",
+  "homepage": "https://its-choudhary.github.io/jodhpur-block-city/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Its-Choudhary/jodhpur-block-city.git"
+  },
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "web": "node tools/serve.mjs",
+    "build": "node tools/build.mjs",
+    "check": "node tools/check.mjs",
+    "where": "node tools/where.mjs",
+    "shot": "node tools/shot.mjs",
+    "test": "node tools/test.mjs"
+  },
+  "devDependencies": {
+    "electron": "^44.5.1"
+  }
+}

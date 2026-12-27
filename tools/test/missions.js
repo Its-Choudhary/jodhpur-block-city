@@ -1,0 +1,19 @@
+// plays one story mission with a simple bot: talks, gets in vehicles, jumps near each goal, beats goons, picks things up
+const M=G.Missions,P=G.Player,V=G.Veh,L=G.Life;P.god=1;
+const tick=async(n,f)=>{for(let i=0;i<n;i++){if(f&&f())return true;P.god=1;P.hp=100;G.R.env.time+=1/30;G.Game.update(1/30);if(i%10===9){G.R.frame(1/30);await sleep(0);}}return false;};
+const near=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const jump=async(x,y,z,a=0)=>{const v=P.veh;if(v){v.x=x;v.y=y;v.z=G.Phys.ground(x,y,(z===undefined?G.W.terr(x,y):z)+2,1)+.4;v.vx=v.vy=v.vz=0;G.cx=x;G.cy=y;P.x=x;P.y=y;G.manual=false;await sleep(80);const t=performance.now();while(G.R.nearReady()<1&&performance.now()-t<9000)await sleep(50);G.manual=true;}else{G.manual=false;await go(x,y,z,a);G.manual=true;}};
+const play=async(id)=>{if(G.state!=='play')G.HUD.resume();const list=M.story,k=list.findIndex(m=>m.id===id),done={};for(let i=0;i<k;i++)done[list[i].id]=1;M.load({done});const m=list[k],b=m.by==='base'?M.base:G.LM.spots[m.by];G.manual=true;
+ await jump(b.x+1.6,b.y,b.z);let ok=await tick(60,()=>!!M.cur||(M.use&&(M.use.f(),true)));if(!M.cur){log(id,'NOT OFFERED at',b.x|0,b.y|0,'player',P.x|0,P.y|0,P.z.toFixed(1),'use',M.use&&M.use.t);return false;}
+ const money=P.money;let n=0,last='';while(M.cur&&n++<60){const s=M.cur.s,t=s.t||'';const same=()=>!M.cur||M.cur.s!==s;last=t||'(say)';let r;
+  if(s.T!==undefined&&s.st&&!s.t){r=await tick(400,()=>{G.In.sim('use',1);return same();});}
+  else if(s.p){const o=s.o||{};if(o.veh&&P.veh!==o.veh){P.enter(o.veh);}if(o.foot&&P.veh)P.leave(true);const q=s.p;const d=near(q,{x:G.cx,y:G.cy});await jump(q.x+(P.veh?1:.6),q.y,q.z);r=await tick(150,same);if(!r)log(id,'  at goal but not reached:',t,'d',near(q,{x:G.cx,y:G.cy}).toFixed(1),'pz',(P.veh||P).z.toFixed(1),'qz',q.z===undefined?'-':(+q.z).toFixed(1),'veh',!!P.veh);else log(id,'  ok',t,'('+Math.round(d)+' m)');}
+  else{await tick(2);if(same())continue;const b=s.b,bs=s.bs;if(b&&b.d&&b.foe){log(id,'  chase starts');const x0=b.x,y0=b.y;for(let i=0;i<12&&!same();i++){await jump(b.x-Math.cos(b.a)*14,b.y-Math.sin(b.a)*14,undefined);await tick(45,same);}log(id,'  SUV moved',Math.hypot(b.x-x0,b.y-y0)|0,'m, speed',V.speed(b).toFixed(1));V.hurt(b,b.d.hp*.75,'player');r=await tick(400,same);}
+   else if(b&&b.d){await jump(b.x+2.2,b.y,undefined);P.veh=null;const h=P.canEnter&&P.canEnter();P.enter(b);r=await tick(120,same);log(id,r?'  ok':'  FAIL',t,'car z',b.z.toFixed(1),'terr',G.W.terr(b.x,b.y).toFixed(1),'offered',!!h);}
+   else if(bs&&bs.length&&bs[0].team){for(const q of bs){const solid=G.Phys.solidAt(q.x,q.y,q.z+.5);log(id,'  goon z',q.z.toFixed(1),'at',q.x|0,q.y|0,solid?'IN WALL':'free',q.item||'fists','to player',near(q,P).toFixed(0));}await tick(60);const hp0=P.hp;const moved=bs.map(q=>near(q,P).toFixed(0)).join(',');for(const q of bs.slice())L.hit(q,999,1,0,'player');r=await tick(200,same);log(id,r?'  ok':'  FAIL',t,'after 2 s they stand at',moved);}
+   else if(bs){for(const q of bs.slice()){await jump(q.x+.4,q.y,q.z);await tick(20);if(!q.got)log(id,'  could not pick',q.x|0,q.y|0,(q.z||0).toFixed(1),'player z',P.z.toFixed(1));}r=await tick(60,same);log(id,r?'  ok':'  FAIL',t);}
+   else if(/police/i.test(t)){log(id,'  stars',G.Police.level);await tick(90);const n=G.Police.units?G.Police.units.length:'?';log(id,'  units',n);G.Police.set?G.Police.set(0):0;r=await tick(60,same);if(!r)log(id,'  police step stuck at level',G.Police.level);}
+   else r=await tick(500,same);}
+  if(!r&&M.cur&&M.cur.s===s){log(id,'STUCK on:',last);M.fail('test');return false;}}
+ const won=!!M.done[id];log(id,won?'MISSION OK':'MISSION FAILED (last: '+last+')','pay',P.money-money);if(P.veh)P.leave(true);return won;};
+for (const id of (window.ONLY || M.story.map((m) => m.id))) { try { await play(id); } catch (e) { log(id, 'ERROR', e.stack.slice(0, 300)); if (M.cur) M.fail('x'); } }

@@ -1,0 +1,20 @@
+name: A place looks wrong
+description: Tell us what is different in real life
+title: "[place] "
+labels: ["map"]
+body:
+  - type: input
+    id: where
+    attributes: { label: "Which place?", description: "Name and area. Coordinates help: open the place on openstreetmap.org and copy the numbers.", placeholder: "Akhaliya Circle, Chopasni Road" }
+    validations: { required: true }
+  - type: textarea
+    id: wrong
+    attributes: { label: "What is wrong in the game?", placeholder: "There is a wall in the game, but in real life there are six shops." }
+    validations: { required: true }
+  - type: textarea
+    id: real
+    attributes: { label: "What does it look like in real life?", description: "Floors, colours, words on boards, walls, trees, dividers. Photos you took yourself are very welcome. Please no faces, no number plates and no pictures from Google." }
+  - type: dropdown
+    id: do
+    attributes: { label: "Do you want to build it yourself?", options: ["No, somebody else can do it", "Yes, I will do it with my Claude", "Maybe, I need help"] }
+    validations: { required: true }

@@ -1,0 +1,78 @@
+# How to help build Jodhpur
+
+Pick one small place you know well: one circle, one school, 100 to 200 metres of one street. A small place done right is worth more than a big one done roughly.
+
+## Way 1: just tell us (2 minutes)
+
+[Open an issue](../../issues/new/choose), say where it is and what looks wrong. Add photos **you took yourself** if you have them. No faces or number plates, please.
+
+## Way 2: build it with your own Claude (30 to 60 minutes)
+
+This uses your own Claude account and its usage.
+
+**1. Choose a place.** Look in [docs/AREAS.md](docs/AREAS.md) and in the [open issues](../../issues). Write "I am doing this one" in the issue, or open a new one, so that two people do not build the same street.
+
+**2. Look at it.** Go there and take a few photos in all directions, or write down what you remember. Useful things to know:
+
+- What stands on each side, how many floors, which colour?
+- What exactly do the boards say, and in which colours?
+- Walls, railings, gates, dividers, trees, footpaths, stalls: which side, how high?
+- What is lit at night?
+
+**3. Get the project.** Press **Fork** at the top of this page. Then either
+
+- open your copy in [Claude Code on the web](https://claude.ai/code), or
+- on your computer: install [Node.js](https://nodejs.org) 20+, Git and [Claude Code](https://claude.com/claude-code), then
+
+```bash
+git clone https://github.com/YOUR-NAME/jodhpur-block-city.git
+cd jodhpur-block-city
+npm install
+claude
+```
+
+**4. Paste this message** and change the first two lines:
+
+```text
+Place: Akhaliya Circle, Chopasni Road, Jodhpur (about 26.2778, 72.9915)
+What I know: <write what stands there, or attach your own photos>
+
+Improve this place in the game so that it matches real life. Read CLAUDE.md first and use the
+improve-area skill. Ask me about anything you cannot know, do not guess silently. Build it, run
+the checks, show me pictures from the game, and fix what I say is wrong. When I am happy, open a
+pull request to Its-Choudhary/jodhpur-block-city and list which parts are facts and which are guesses.
+```
+
+**5. Compare.** Claude shows you pictures of your street in the game. Say what is wrong in plain words: "the wall is higher", "the shop is on the other side". Repeat until you recognise it.
+
+**6. Send it.** Claude opens a pull request. A machine checks it, then we look at it. You may get questions. When it is accepted, your street is in the online game a few minutes later.
+
+## Rules
+
+**Allowed sources:** your own visit, your own photos, your own memory, [OpenStreetMap](https://www.openstreetmap.org), street pictures with an open licence such as [Mapillary](https://www.mapillary.com), and official or historical facts that you can link.
+
+**Not allowed:**
+
+- Copying from Google Maps, Street View or Google Earth: no saving, tracing, measuring, scripts or screenshots. Google's terms do not permit it, and it could get this project taken down.
+- Pictures or sound files in the game. Everything is built from blocks in code.
+- Logos, advert pictures, phone numbers, faces, names of private people.
+- Military places beyond what anybody sees from the public road. No guards, weapons or signs of units.
+- Making fun of any religion, community, shop or person. Statues of gods stay simple and respectful.
+- Names, characters, art or music from other games.
+- Code that talks to the internet, or changes to the game engine mixed with a map change. Engine fixes are welcome as their own pull request.
+
+**Real words on boards.** Write what the real board says. If you cannot read it, leave it blank and say so.
+
+**Say what you guessed.** Guesses are fine when they are named.
+
+By sending a change you confirm that it is your own work from the sources above, and you agree that it may be used, changed and published as part of this project, with map data under the Open Database Licence.
+
+## What makes a change good
+
+| Good | Not good |
+|---|---|
+| One place, 1 file in `game/js/areas/` | Half the city in one go |
+| You can recognise the street | Nice looking, but invented |
+| Cars and people still get through | Walls or poles on the road |
+| Pictures from the game in the pull request | "It works, trust me" |
+| Light enough for phones | Thousands of tiny blocks |

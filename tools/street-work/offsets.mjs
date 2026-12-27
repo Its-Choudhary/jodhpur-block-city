@@ -1,0 +1,7 @@
+// prof2.mjs '<json line>' step : offsets of houses and parallel roads along any line
+import {fileURLToPath as F2P} from 'node:url';const D=F2P(new URL('../../',import.meta.url));
+const {load}=await import('../load.mjs');const W=await load();const G=globalThis.G,ST=G.Streets,hyp=Math.hypot;const pts=JSON.parse(process.argv[2]),st=+(process.argv[3]||20);let L=0;
+for(let i=1;i<pts.length;i++){const [ax,ay]=pts[i-1],[bx,by]=pts[i],l=hyp(bx-ax,by-ay),ux=(bx-ax)/l,uy=(by-ay)/l;for(let s=Math.ceil(L/st)*st-L;s<l;s+=st){const x=ax+ux*s,y=ay+uy*s,o=[];for(const sd of [-1,1]){const d=ST.ray(x,y,-uy*sd,ux*sd,45),b=ST.hit;o.push((sd<0?'L ':'R ')+(b<0?'open':d.toFixed(0)+' h'+(W.bH[b]/4).toFixed(0)+(W.bKind[b]?'k'+W.bKind[b]:'')+' b'+b+(d<45?'('+Math.round(hyp(W.bBB[b*4+2]-W.bBB[b*4],W.bBB[b*4+3]-W.bBB[b*4+1]))+'m)':'')));}
+const pr=[];W.rGrid.each(x-30,y-30,x+30,y+30,(r)=>{for(let p=W.rPt[r];p<W.rPt[r+1]-1;p++){const cx=W.rXY[p*2],cy=W.rXY[p*2+1],dx=W.rXY[p*2+2]-cx,dy=W.rXY[p*2+3]-cy,den=(-uy)*dy-ux*dx;if(Math.abs(den)<1e-6)continue;const t=((cx-x)*dy-(cy-y)*dx)/den,u=((cx-x)*ux-(cy-y)*(-uy))/den;if(u>=0&&u<=1&&Math.abs(t)<28)pr.push([t.toFixed(0),'r'+r,'t'+W.rType[r],'w'+W.rWidth[r].toFixed(0)].join(' '));}});
+console.log((L+s).toFixed(0),x.toFixed(0),y.toFixed(0),'|',o.join(' | '),'|',[...new Set(pr)].slice(0,4).join('; '));}L+=l;}
+ST.d.meds.forEach((m,i)=>{const p=m[1];if(pts.some(q=>Math.abs(q[0]-p[0])<60&&Math.abs(q[1]-p[1])<60))console.log('med',i,m[0],m[2]||'',p.slice(0,4).join(','),p.length/2);});

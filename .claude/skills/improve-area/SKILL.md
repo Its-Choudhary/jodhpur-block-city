@@ -1,0 +1,56 @@
+---
+name: improve-area
+description: Make one real place or street of Jodhpur accurate in the game. Use when the user names a place, a street, coordinates or shares photos and wants the game to match real life, or wants to contribute to the map.
+---
+
+# Improve one area
+
+Work in small rounds and let the user see pictures early. The user knows the place, you know the code.
+
+## 1. Find it
+
+- Get coordinates. From the user, or search OpenStreetMap (`https://nominatim.openstreetmap.org/search?q=...&format=json`, one polite request). Not from Google Maps.
+- `npm run where -- LAT LON`. Is there already a hand-made place? Then improve that file instead of building on top, and tell the user.
+- `npm run shot -- LAT LON --name before-1 --dir 0` and three more directions. Show the user what stands there now. Keep these for the pull request.
+- Limit the job: one circle, one building, or 100-200 m of one street. Suggest a cut if it is more.
+
+## 2. Collect facts
+
+Ask in one short list, only what is missing. Good questions:
+
+- Standing at X and looking north/east/south/west: what do you see, left to right?
+- How many floors? Colour of wall, doors, shutters? Flat roof, dome, tin roof?
+- What do the boards say exactly? Colour of board and letters? Hindi or English?
+- Divider: railing, low wall, bushes, nothing? Circle: what stands in the middle?
+- Wall, gate, footpath, trees, stalls, parked vehicles, wires: where and how high?
+- What is lit at night?
+
+If photos are given: look at every one and write a plan in words, by side of the road and distance. Estimate sizes from known things: a floor 3.2 m, a door 2.1 m, a car 4 m long, an auto 1.7 m high, a lane 3.5 m. Photos stay outside the project.
+
+Tell the user the list "facts / guesses" before building.
+
+## 3. Build
+
+- `cp docs/area-template.js game/js/areas/<short-name>.js` (small letters, numbers, "-"). First comment line: what it is and the sources.
+- Build in this order: ground and roads, big buildings, walls and gates, circle or divider, boards, trees, small things, lights, parked vehicles. Keep lines short enough to read.
+- Set `clear` for map houses that you replace. For ordinary houses beside the road do not build new ones: use `LM.looks` and `LM.heights` with the house numbers.
+- Nothing solid on a road. Trees stand beside the road; crowns start above 2.5 m so that drivers can see.
+- Reuse the helpers. Repeat things with loops and `G.hash(i)` for small differences.
+
+## 4. Look and correct
+
+```bash
+npm run build -- quick && npm run check && npm run shot -- <short-name>
+```
+
+Open every picture yourself first. Common mistakes: wrong side of the road (y goes SOUTH), text on the back of a board (angle = the side it looks to), floating or sunken parts on a slope (take `ground(x, y)` at each part), too bright at night, a wall across a lane.
+
+Then show the user the pictures and ask "what is wrong?". Repeat until they say it looks like the real place. Usually three or four rounds.
+
+## 5. Finish
+
+1. `npm run build`, `npm run check`, `npm test` (missions still work).
+2. Add one line to the table "Built by contributors" in `docs/AREAS.md`.
+3. Take the generated files out: `git checkout -- game/data game/js/onroad.js game/js/areas/list.js`
+4. New branch, commit only your area file and the line in AREAS.md. Use the user's own GitHub no-reply address if they have not chosen another one.
+5. Ask the user before publishing, then open the pull request with `gh pr create` to `Its-Choudhary/jodhpur-block-city`. Fill in the template: before and after pictures (the user drags them into the web page), sources, facts, guesses, what was not tested.

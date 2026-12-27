@@ -1,0 +1,1 @@
+{ "name": "jodhpur-3d-tools", "private": true, "type": "module", "dependencies": { "geotiff": "^2.1.3" } }

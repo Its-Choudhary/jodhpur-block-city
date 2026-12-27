@@ -1,0 +1,21 @@
+node_modules/
+.DS_Store
+/shots/
+/refs/
+/dist/
+*.log
+.env*
+.claude/settings.local.json
+# private work notes and tools that are not part of the project
+/NOTES.md
+/tools/photos.mjs
+/tools/probe.mjs
+/tools/find-height.mjs
+/tools/viz.mjs
+# large raw map pictures (230 MB). Only tools/bake.mjs needs them; tools/fetch-raster.mjs and tools/fetch-s2.mjs get them again
+/tools/src/*
+!/tools/src/named.json
+!/tools/src/nodes1.json
+!/tools/src/nodes2.json
+!/tools/src/polys.json
+!/tools/src/overture-places.json

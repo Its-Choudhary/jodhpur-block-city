@@ -1,0 +1,2 @@
+// stands on every map place: is there ground under the feet and no wall inside the player?
+G.applyQuality('potato');let bad=0,n=0;const W=G.W;for(const [id,s] of Object.entries(G.LM.spots)){n++;const z=s.z===undefined?W.terr(s.x,s.y):s.z,g=G.Phys.ground(s.x,s.y,z+.4),o={x:s.x,y:s.y,nx:0,ny:0};G.Phys.solve(o,.35,g,1.7,.65,false);const m=Math.hypot(o.x-s.x,o.y-s.y);if(Math.abs(g-z)>.8||m>.3){bad++;log('spot',id,'z',z.toFixed(1),'ground',g.toFixed(1),'pushed',m.toFixed(1));}}log('spots',n,'bad',bad);log('done');

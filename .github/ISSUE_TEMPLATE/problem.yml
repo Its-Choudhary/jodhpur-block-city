@@ -1,0 +1,16 @@
+name: The game does not work well
+description: It is slow, stops, or something is broken
+title: "[problem] "
+labels: ["bug"]
+body:
+  - type: input
+    id: device
+    attributes: { label: "Phone or computer, and browser", placeholder: "Redmi Note 12, Chrome" }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: "What happened, and what did you do before?" }
+    validations: { required: true }
+  - type: input
+    id: gfx
+    attributes: { label: "Graphics level in Settings", placeholder: "Low" }

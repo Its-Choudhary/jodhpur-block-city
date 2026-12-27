@@ -1,0 +1,35 @@
+# Checks every contribution and takes pictures of new areas. Runs without any rights or secrets.
+name: Check a contribution
+on:
+  pull_request: { branches: [main] }
+permissions: { contents: read }
+concurrency: { group: "check-${{ github.event.pull_request.number }}", cancel-in-progress: true }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env: { BASE: "origin/${{ github.base_ref }}" }
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - name: Which files were changed?
+        run: |
+          git diff --name-only "$BASE...HEAD" > /tmp/files.txt; cat /tmp/files.txt
+          { echo "### Changed files"; sed 's/^/- /' /tmp/files.txt; } >> "$GITHUB_STEP_SUMMARY"
+          if grep -vE '^(game/js/areas/[a-z0-9-]+\.js|docs/AREAS\.md)$' /tmp/files.txt > /tmp/other.txt; then { echo; echo "### LOOK CAREFULLY: more than an area file was changed"; sed 's/^/- /' /tmp/other.txt; } >> "$GITHUB_STEP_SUMMARY"; fi
+          if grep -E '^(game/data/|game/js/onroad\.js$|game/js/areas/list\.js$)' /tmp/files.txt; then echo "::error::Generated files are part of this request. Take them out: git checkout $BASE -- game/data game/js/onroad.js game/js/areas/list.js"; exit 1; fi
+      - name: Use the checker of the main version
+        run: git checkout "$BASE" -- tools package.json main.js
+      - run: node tools/build.mjs
+      - run: node tools/check.mjs | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"
+        shell: bash
+      - name: Pictures of the changed areas
+        run: |
+          A=$(sed -nE 's#^game/js/areas/([a-z0-9-]+)\.js$#\1#p' /tmp/files.txt | grep -vx list | head -3 || true); [ -z "$A" ] && exit 0
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgtk-3-0t64 libnss3 libgbm1 libasound2t64 > /dev/null; npm install --no-audit --no-fund > /dev/null
+          for a in $A; do [ -f "game/js/areas/$a.js" ] && xvfb-run -a node tools/shot.mjs "$a" --soft; done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: pictures, path: shots, if-no-files-found: ignore }

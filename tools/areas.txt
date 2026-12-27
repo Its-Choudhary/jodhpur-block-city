@@ -1,0 +1,173 @@
+# What was seen by eye at one Street View spot per area (Dec 2026). My own short notes, no pictures. Heading and position are in tools/areas-spots.json.
+# id | L side | divider | R side     w=wall kind:height:share of open front  t=trees 0-1  h=house looks  mt=trees in divider
+0|w8:3:.9 t0|plain2|w3:1.8:.8 t.9 hpinkStone
+1|w13:2.2:.9 t.4|plain2 mt|t.3 hmid3,brick2,concrete
+2|t.4 hmid3,brand,shopMix|plain2|w15:1.8:.3 t.9
+3|w3:1.6:.7 t.4 hbungalow,pinkStone|-|t1
+5|w12:1.8:.4 t.8|hoop|t.2 hwhite,office,mid3
+9|t.9|hedge|t.8
+10|w8:1.8:.6 t.3 hstoneLow,low2|-|w14:2:.95 t.9
+12|t.9|bar|w8:1.6:.2 t.6
+13|w3:1.8:.9 t1|-|t.3
+14|w20:1.5:.6 t.8 hbungalow,mid3|-|w3:1.4:.3 t.6 hpinkStone,bungalow
+16|w13:2.6:.9 t.2|-|w13:2.6:.9 t.3
+19|t0 hshopOld,redStone,stoneShop|-|w15:2.8:.4 t0 hshopOld,brick2
+20|t0 hshopMix,shopOld,redStone|-|t0 hshopOld,cornerOld,shopMix
+21|t0 hshopMix,yellow,shopOld|-|t0 hcream,shopCorner,shopMix
+22|t.2 hbrand,brick2,mid3|-|w3:2.4:.4 t.2 hbrick2,brickTall
+23|t.3 hshopMix,low2,mid3|plain2|t.1 htall,brickTall,mid3
+25|w15:2:.4 t.1 hstoneLow,shopLow|plain2 mt|t.4 hbrick2,shopLow
+26|t.1 hwhite,tall,mid3|kbar|t.1 hmid3,shopMix,tall
+27|t.3 hmid3,low2|kbar|t.2 hglassBlue,white,mid3
+28|w5:3:.4 t.2 hbrick2,mid3|-|w6:2.2:.2 t.5 hlow2
+29|t.2 hglassBlue,office,mid3|kbar|w7:2:.2 t.7
+30|w3:2.4:.7 t.1 hmid3,concrete|plain2|t.1 hcream,stoneShop,pinkStone
+31|t.1 hshopLow,blueShop,low2|kbar|w3:1.8:.4 t.4 hshopLow
+32|w3:1.6:.3 t.4 hstoneLow,redPlain|-|w3:1.8:.8 t.9
+34|w3:1:.5 t.6 hpinkStone|-|w7:2.2:.2 t.2 hbrick2,depot
+35|t.1 hlow2,shopLow,shopMix|-|w10:1.8:.4 t.3 hstoneLow,brick2
+36|t0 hblueShop,shopMix,low2|-|t0 hcream,yellow,shopMix
+38|w3:2:.3 t.2 hpinkStone,redPlain|-|w8:2:.8 t.2 hstoneLow,redPlain
+39|t1|plain2 mt|w3:1.4:.9 t.3
+40|w3:1.4:.6 t.8|-|w10:1.4:.5 t.3 hwhite,pinkStone
+41|w9:1.2:.5 t1|kbar|w10:1.6:.7 t1
+42|w6:2:.2 t.7 hshopLow|-|w10:1.8:.5 t.2 hstoneLow,shopLow
+43|t.1 hstoneShop,pinkStone,brick2|plain2 mt|w8:1.8:.7 t.3 hpinkStone,mid3
+44|w3:2:.8 t.8|-|t.3 hstoneLow,pinkStone
+45|w6:2.2:.3 t.1 hconcrete,shopLow|plain2 mt|w6:2.2:.3 t.2 hshopLow,brick2
+46|t.2 hwhite,pinkStone,low2|plain2 mt|t.1 hstoneShop,pinkStone
+47|t.1 hshopLow,stoneLow|-|w3:1:.6 t.7 hbrick2
+49|t.8|plain2|w3:1.6:.2 t.1 hwhite,back
+51|t.3 hshopLow,stoneLow|-|t.7 hstoneLow
+53|w12:1.4:.6 t1|plain2|w8:2.6:.5 t.7 hdepot,white
+56|w8:2:.7 t.3 hlow2|kbar|t.2 hbrick2,shopLow,mid3
+57|t.1 hbrick2,shopLow,shopMix|kbar|w8:1.8:.8 t.9
+58|t.3 hstoneLow,shopLow|-|w6:2.2:.4 t.4 hshopLow,brick2
+59|t.3 hshopLow,brick2|-|t.3 hpinkStone,stoneLow
+60|t0 hshopLow,mid3,white|kbar|w3:1.8:.9 t.8
+61|t0 hshopLow,redShop,mid3|plain2|w3:1.8:.9 t.4
+63|w3:1.8:.8 t.3|-|w8:2.2:.6 t.1 hconcrete,brick2
+64|w20:1.4:.5 t.8|-|w4:1.8:.9 t.8
+66|t.1 hbrick2,shopLow,stoneLow|-|w3:1.8:.8 t.8
+71|w20:1.2:.5 t.4|plain2|w3:1.8:.9 t.9
+72|w4:1.4:.9 t.8|-|w12:1.8:.8 t.7
+75|t.1 hbrick2,concrete|kbar|t.1 hconcrete
+76|t0 hshopLow,stoneLow|kbar|t.1 hmid3,brick2,cream
+77|t0 hstoneShop,shopMix|-|t.2 hwhite,shopLow
+78|w7:2.4:.2 t.1 hstoneShop,mid3|kbar|t.2 hbrick2,redPlain,shopLow
+79|t0 hshopLow,low2|-|t.1 hshopLow,stoneLow
+81|w8:1.4:.9 t.8|-|w8:1.8:.4 t.3 hwhite,low2
+83|w20:1.4:.2 t.6|-|t.3 hredShop,white,low2
+84|w20:1.4:.4 t1|-|w20:1.4:.4 t.7
+85|t.3|-|t.2
+86|w9:1.1:.6 t.3|shrub|w9:1.1:.6 t.4
+87|w20:1.2:.4 t.7|-|w20:1.2:.4 t.3
+88|t.3|-|t.1
+89|w9:1.1:.8 t.1 hdepot|shrub|w9:1.1:.7 t.4
+91|w3:1.6:.9 t.3|-|t.4 hbrick2,shopLow
+92|w8:2.4:.7 t.4 hwhite,depot|-|t.1
+93|w9:1.1:.8 t.1|shrub|w9:1.1:.6 t.4 hbrick2
+94|w7:1.6:.3 t.7|plain2 mt|t.2 hredShop,glassBlue,mid3
+95|w20:1.4:.5 t.9|-|w10:1.3:.7 t.4 hdepot,concrete
+96|w3:1.4:.7 t.8 hbungalow,pinkStone|-|w3:1.4:.7 t.4 hbungalow,mid3
+97|w20:1.4:.4 t1|plant|t.7
+98|w3:1.8:.8 t.6|plain2 mt|t.4 hyellow,mid3,office
+99|t.8 hoffice,mid3|plain2 mt|t.7 hoffice,low2
+100|w3:1.6:.4 t.6|white|t.2 hredShop,office,depot
+101|w3:1.5:.5 t.9|plain2 mt|t.7
+102|w3:1.7:.9 t.7|-|w3:2:.9 t1
+104|w3:2.2:.9 t.3|-|w3:1.4:.5 t.9 hbrick2,redStone
+105|w8:1.6:.5 t.8 hstoneLow,mid3|plain2|t.7 hshopMix,mid3,stoneShop
+106|w3:1.5:.8 t1|-|w3:1.5:.8 t.9
+109|t.1 hconcrete,depot,office|plain2 mt|w6:2.2:.4 t.8
+110|w3:1.6:.9 t.6 hbrick2,back|-|w13:1.6:.8 t.8 hbrick2
+111|w8:1.4:.6 t.7 hbungalow,white|hedge mt|t.8 hbungalow
+112|w3:1.4:.4 t.5 hbungalow,redStone|-|w6:2.2:.3 t.6
+113|t.5 hoffice,mid3,white|hedge mt|w5:2.4:.4 t.3 hdepot,shopLow
+114|t.3 hshopLow,stoneShop,mid3|-|w3:1.8:.7 t.9
+115|w3:2:.8 t.7 hmid3,white|hedge|t.3 hshopLow,mid3
+116|w12:1.6:.4 t.4 hmid3,redWhite|-|w10:1.6:.6 t.5 hbungalow,white
+117|w3:2.2:.7 t.4 hlow2,shopLow|-|w8:1.9:.9 t.8 hwhite
+118|w7:2.4:.7 t.8 hconcrete|hedge|w20:1.6:.6 t.4
+119|w12:1.4:.3 t.2 hwhite,glassBlue,mid3|plain2 mt|w12:1.6:.7 t.6
+120|t.5 hshopLow|-|w20:1.4:.3 t.8 hlow2
+121|w18:2.4:.9 t.3|-|w3:1.8:.9 t.3 hdepot
+123|w20:1:.2 t.3|shrub|w20:1:.2 t.3
+124|w20:1.4:.4 t.8|-|w3:2.2:.7 t.4
+125|t.6|-|t.7 hdepot
+127|w20:1.4:.7 t.6|-|t.1 hconcrete
+128|t.4 hoffice,redPlain|plain2 mt|w3:2.4:.8 t.2
+130|w8:2.2:.6 t.5 hdepot|-|w3:1.8:.7 t.1 hconcrete
+131|w20:1.4:.4 t.5 hbrick2|-|w8:2:.9 t.5
+133|w20:1:.2 t.2|shrub|w20:1:.2 t.2
+134|w20:1.2:.4 t.4 hbrick2|kbar|w20:1.2:.3 t.4 hdepot
+135|t.2 hshopLow,brick2,low2|plain2|t.3 hshopLow,mid3,stoneShop
+136|w3:1.2:.4 t.8|stonebox|t.2 hwhite,mid3,brand
+137|w3:2:.6 t.4 hwhite,brick2|plain2|t.4 hglassBlue,white,pinkStone
+138|w4:2.6:.7 t.2 htall|plain2 mt|t.2 hbrand,shopMix,glassBlue
+139|w20:1.4:.4 t.6|-|t.1
+140|t.8 hshopLow|-|t.5 hwhite,shopLow
+141|w8:1:.6 t.6 hwhite,office|stonebox|t.6 hshopLow,mid3
+142|t.6 hlow2,white|kbar|w14:2:.8 t.6 hdepot
+143|t.7 hshopLow,depot|plain2|w8:1.4:.6 t.6 hdepot
+144|t0 hstoneShop,shopMix,pinkStone|-|w8:1.7:.4 t.1 hbrick2,pinkStone
+148|w15:2.4:.7 t.1 hdepot|-|t.5 hdepot,brick2
+149|w20:1.4:.4 t.6|-|t.1
+4|t.2 hwhite,concrete|-|w3:1.5:.5 t.6 hwhite
+6|w3:1.7:.8 t.9|-|w20:1.2:.3 t.9
+8|w3:1.8:.7 t.9|kbar mt|t.9
+11|w13:1.5:.8 t.8|kbar|w3:1.6:.7 t.9
+15|t.2 hpinkStone,brand,redStone|plain2 mt|t.4 hstoneShop,white,mid3
+17|w3:1.4:.6 t.2 hbrick2,white|plain2|t.4 hshopLow,redShop,mid3
+18|t.8 hshopLow|-|w8:2.2:.6 t.7 hshopLow,low2
+33|w20:1.2:.4 t.7|-|w3:1:.9 t1
+37|w3:1.7:.6 t.9|-|w3:.8:.4 t.8
+48|t.4 hbrick2,white,shopLow|plain2|w3:2.1:.9 t.7
+50|t.2 hbrick2|-|w3:1.2:.3 t.5 hbrick2
+52|w20:1:.3 t.8|shrub|w3:.8:.5 t.4 hbrick2
+62|w20:1.8:.9 t.9|-|t.9
+65|w3:1.7:.8 t.8|-|w3:1.5:.5 t.3 hdepot,redPlain
+67|w3:1.8:.8 t.5 hbungalow|-|w3:1.8:.7 t.9
+70|t.6 hbrick2,shopLow|-|w3:1.8:.9 t.7
+80|w3:1.7:.9 t.2 hconcrete|-|w6:1.5:.5 t.8
+82|w20:1.3:.4 t.4|-|t.4 hshopLow,low2
+126|t.1 hstoneShop,shopLow|-|w20:1.2:.3 t.4 hbrick2
+132|t.2 hshopLow,stoneShop|stonebox|t.1 hconcrete,shopLow,mid3
+146|t.1 hstoneShop,shopLow|plain2|w3:2:.8 t.7
+150|w9:1.1:.8 t.2|shrub|w9:1.1:.8 t.3
+151|w3:1.6:.6 t.6 hlow2|iron|t.4 hredShop,shopLow
+152|t.1 hredShop,concrete,mid3|plain2|t.3 hdepot,shopLow
+153|w3:1.5:.4 t.2 hbrick2,stoneLow|-|t.1 hblueShop,shopLow,brick2
+154|w20:1:.3 t.4|kbar2|t.2 hbrick2
+156|t.4 hstoneLow,shopLow|kbar2|w3:1.7:.6 t.4 hblueShop,stoneLow
+158|w20:1.2:.3 t.8|shrub|w20:1.2:.3 t.6
+159|w9:1.2:.7 t.7|shrub|w9:1.1:.7 t.4
+161|w9:1.1:.9 t.2|shrub|w9:1.1:.8 t.3
+164|w3:1.5:.6 t1|-|w20:1.2:.3 t.8
+167|w20:1.2:.5 t.8|-|w20:1.2:.5 t.6
+170|w20:1:.3 t.8|-|t.1
+171|w9:1.1:.9 t.5|shrub|w9:1.1:.9 t.3
+172|w20:1.2:.5 t.2 hredShop,depot|-|w20:1.3:.6 t.5
+103|t.2 hbrand,redShop,mid3|stonebox|t.4 hpinkStone,shopLow
+166|w20:1.3:.6 t.9|-|t.7
+174|w20:1:.2 t.3|-|w9:1.1:.9 t.1
+175|w3:1.2:.4 t.4 hbrick2|-|t.1
+179|w9:1.1:.9 t.2|shrub|w9:1.1:.9 t.3
+181|w20:1.3:.5 t.8|-|w20:1.3:.3 t.9
+183|t.1|-|w3:.8:.2 t.2
+185|t.1|-|t.1
+186|w3:1.5:.8 t.2|-|w3:1.5:.8 t.3
+188|w16:1.2:.5 t.1|-|w3:.9:.9 t.1
+190|w8:1.6:.6 t.2|-|t.3
+191|t.4|-|t.2 hconcrete,brick2
+192|w12:1.6:.8 t.5|plain2|t.6
+194|t.2|-|t.4
+195|t.2|-|w3:.9:.2 t.2
+197|t.1 hredShop,depot|kbar2|t.2
+199|w17:.9:.9 t.1|shrub|w16:1.5:.3 t.1
+202|t.3|kbar2|w3:.9:.7 t.5
+301|w10:1.4:.4 t.8 hshopLow,mid3|hoop|t.4 hredPlain,shopMix,mid3
+302|t.2 hshopMix,mid3,shopLow|plantT|t.3 hpinkStone,redPlain,stoneShop
+303|w3:2.2:.8 t.8|plain|t.4 hwhite,shopLow,low2
+304|t.1 hredStone,brick2,brickTall|-|w12:1.4:.5 t.7 hstoneLow,stoneShop
+305|w3:1.7:.7 t.8|plantT|t.7 hbungalow,pinkStone
