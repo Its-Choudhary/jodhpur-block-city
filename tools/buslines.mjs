@@ -18,8 +18,8 @@ export const STOPS = {
 };
 // k: e = electric bus, c = city minibus. s1, s2: the two ends in Hindi for the boards
 export const LINES = [
-  { id: 'E1', k: 'e', no: 'E1', n: 'Banar – Jaisalmer Bypass', h: ['बनाड़', 'जैसलमेर बाईपास'], c: '#ff5fae', s: 'banar busstand circuit bhati panch jda station rotary mdm jaljog bombay akhaliya pul1 pul2 chopasni jbypass' },
-  { id: 'E2', k: 'e', no: 'E2', n: 'Mandore – Sangariya Fanta', h: ['मंडोर', 'सांगरिया फांटा'], c: '#c77dff', s: 'mandore kishore krishi mahamandir paota naisadak station rotary mdm shastri diesel basnith sangariya' },
+  { id: 'E1', k: 'e', no: 'E1', n: 'Banar – Jaisalmer Bypass', h: ['बनाड़', 'जैसलमेर बाईपास'], c: '#3fa4ff', s: 'banar busstand circuit bhati panch jda station rotary mdm jaljog bombay akhaliya pul1 pul2 chopasni jbypass' },
+  { id: 'E2', k: 'e', no: 'E2', n: 'Mandore – Sangariya Fanta', h: ['मंडोर', 'सांगरिया फांटा'], c: '#6fc0ff', s: 'mandore kishore krishi mahamandir paota naisadak station rotary mdm shastri diesel basnith sangariya' },
   { id: '1', k: 'c', no: '1', n: 'Mandore – Pal Road', h: ['मंडोर', 'पाल रोड'], c: '#ff5a4a', s: 'mandore ongc balsamand rptc kishore krishi bhadwasia mmrs mahamandir croad khet suncity broad aroad paota raika oldhc ustad naisadak sojati minerva station mgh jalori shani road5 bombay barkat dalle sthana subhash khema sec21 ashok nahar andaram' },
   { id: '2', k: 'c', no: '2', n: 'Soorsagar – Air Force', h: ['सूरसागर', 'एयरफोर्स'], c: '#ffb13b', s: 'soorsagar nagori paota naisadak sojati station jalori road5 bombay barkat jaljog rotary jda ratanada panch airforce' },
   { id: '4', k: 'c', no: '4', n: 'Mata ka Than – AIIMS', h: ['माता का थान', 'एम्स'], c: '#6fd36a', s: 'matathan rto paota naisadak sojati jalori umaidh station rotary mdm shastri iti bkk aiims' },
