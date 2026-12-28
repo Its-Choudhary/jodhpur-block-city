@@ -53,6 +53,7 @@ You can still improve these. Change the existing file then, do not build on top.
 | Paota and the new bus stand, Shekhaji Ka Talab | `paota.js`, `shekhaji.js` |
 | K Mall and the road around it | `kmall.js` |
 | Umaid Stadium | `umaidstadium.js` |
+| 27 shops you can walk into, all over the city | `shops.js` |
 
 ## Built by contributors
 

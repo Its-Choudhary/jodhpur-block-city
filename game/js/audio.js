@@ -113,10 +113,14 @@
   function voice() { const pan = ac.createStereoPanner(), g = gain(0, pan), lp = filt('lowpass', 1500, 0.6, g); return { g, pan, lp, L: [], v: null, kind: '' }; }
   function fit(e, kind) { if (e.kind === kind) return; for (const q of e.L) { q.g.gain.setTargetAtTime(0, ac.currentTime, 0.02); q.s.stop(ac.currentTime + 0.15); } e.kind = kind; e.L = kind && ENG[kind] ? ENG[kind].L.filter((n) => B[n]).map((n) => srcLoop(n, e.lp)) : []; if (kind === 'ev') { e.L = [1, 1.51].map((m) => { const o = ac.createOscillator(), g = gain(0, e.lp); o.type = 'sine'; o.connect(g); o.start(); return { s: o, g, f: m, k: 0 }; }); e.L.push(srcLoop('road', filt('highpass', 320, 0.5, e.lp))); } }
   let road, air, sk1, sk2, amb = null, sir = [];
+  // the street recording has vehicles rushing past in it, which sounds wrong on an empty road: keep only its quiet part, joined softly into a loop
+  const calm = (n, t0, t1) => { const b = B[n]; if (!b || b.duration < t1) return; const r = b.sampleRate, a = Math.floor(t0 * r), L = Math.floor((t1 - t0) * r), F = Math.floor(0.6 * r), o = ac.createBuffer(1, L - F, r), s = b.getChannelData(0), d = o.getChannelData(0); for (let i = 0; i < L - F; i++) { const k = i < F ? i / F : 1; d[i] = (s[a + i] * Math.sqrt(k) + (i < F ? s[a + L - F + i] * Math.sqrt(1 - k) : 0)) * 2.2; } B[n] = o; M[n] = Object.assign({}, M[n], { l: [0, (L - F) / r] }); };
+  // how much real traffic moves around the listener: 0 none, 1 a busy road
+  let cars = 0; const flow = () => { let n = 0; const c = G.R.cam; for (const v of G.Veh.list) { if (v.isPlayer || v.dead || !v.driver || Math.abs(v.fwd || 0) < 1.5) continue; const d = Math.hypot(v.x - c.x, v.y - c.y); if (d < 160) n += 1 - d / 160; } return clamp(n / 5, 0, 1); };
   function start() { // once the recordings are in
     const n = G.q && G.q.audioV ? G.q.audioV : 6; for (let i = 0; i < n; i++) { const e = voice(); e.pan.connect(world); S.voices.push(e); }
     road = srcLoop('road', filt('lowpass', 3000, 0.4, own)); air = srcLoop('wind', filt('highpass', 260, 0.4, own)); sk1 = srcLoop('skid', own); sk2 = srcLoop('skid2', own);
-    amb = {}; const bus = gain(1, world); for (const k of ['street', 'traffic', 'crowd', 'wind', 'cricket', 'parrot']) amb[k] = srcLoop(k, bus);
+    amb = {}; const bus = gain(1, world); calm('street', 2.3, 7.8); for (const k of ['street', 'traffic', 'crowd', 'wind', 'cricket', 'parrot']) amb[k] = srcLoop(k, bus);
     for (let i = 0; i < 2; i++) { const pan = ac.createStereoPanner(), g = gain(0, pan), lp = filt('lowpass', 9000, 0.4, g); pan.connect(world); sir.push({ g, pan, lp, k: '', q: null }); }
   }
   let engT = 0, mine = null, bootT = 0, px = 0, py = 0, sd = 0, wasAir = 0;
@@ -153,7 +157,7 @@
   // ---------------- footsteps ----------------
   function steps() {
     const p = G.Player; if (!p || p.veh || p.dead || p.fly) { if (p) { px = p.x; py = p.y; } wasAir = 0; return; } const m = Math.hypot(p.x - px, p.y - py); px = p.x; py = p.y; if (m > 3) return;
-    if (p.air) { wasAir = 1; return; } if (wasAir) { wasAir = 0; play(['step0', 'thud'], { gain: 0.35 }); } sd += m; const run = p.v > 3; if (sd < (run ? 1.25 : 0.76)) return; sd = 0;
+    if (p.air) { wasAir = 1; return; } if (wasAir) { wasAir = 0; play(['step0', 'thud'], { gain: 0.35 }); } const run = p.v > 5, st = Math.floor(((p.ph || 0) - 1.2) / Math.PI); if (st === sd || p.v < 0.3) return; sd = st;
     const W = G.W, e = W.nearestEdge(p.x, p.y, 9), hard = p.z > W.terr(p.x, p.y) + 0.2 || W.densAt(p.x, p.y) > 110 || (e && e.d !== undefined && e.d < 6); play(hard ? ['step1', 'step2', 'step3', 'step0'] : ['sand0', 'sand1', 'sand2', 'sand3'], { gain: run ? 0.42 : 0.26, vary: 0.2, rate: run ? 1.08 : 1 });
   }
   // ---------------- the city around ----------------
@@ -162,16 +166,16 @@
   const cam3 = () => { const c = G.R.cam; return clamp(((c.z || 0) - G.W.terr(c.x, c.y) - 12) / 70, 0, 1); };
   S.ambient = function (dt) {
     if (!amb) return; const W = G.W, c = G.R.cam, h = G.tod || 12, live = G.state === 'play' && W.ready, night = G.R.env.night || 0, dust = G.R.env.dust || 0; atT -= dt;
-    if (atT <= 0 && W.ready) { atT = 0.5; here.dens = W.densAt(c.x, c.y) / 255; here.veg = W.vegAt ? clamp(W.vegAt(c.x, c.y) / 255, 0, 1) : 0; here.old = W.inOldCity && W.inOldCity(c.x, c.y) ? 1 : 0; here.up = cam3(); }
+    if (atT <= 0 && W.ready) { atT = 0.5; here.dens = W.densAt(c.x, c.y) / 255; here.veg = W.vegAt ? clamp(W.vegAt(c.x, c.y) / 255, 0, 1) : 0; here.old = W.inOldCity && W.inOldCity(c.x, c.y) ? 1 : 0; here.up = cam3(); cars = flow(); }
     const a = S.act(h), D = here.dens, dn = 1 - here.up, on = live ? 1 : G.state === 'title' && W.ready ? 0.35 : 0, st = a * sst(0.4, 0.85, D) * dn;
-    const lv = { street: st * 0.75, traffic: a * sst(0.05, 0.5, D) * 0.55 * (1 - 0.35 * st) * (0.45 + 0.55 * dn), crowd: a * sst(0.55, 0.9, D + here.old * 0.15) * 0.4 * dn, wind: 0.12 + 0.18 * (1 - D) + dust * 0.9 + here.up * 0.5, cricket: sst(0.45, 0.95, night) * (1 - 0.65 * D) * 0.6 * dn, parrot: clamp(here.veg * 1.6, 0, 1) * (sst(5.8, 6.6, h) * (1 - sst(8.6, 10, h)) + sst(16, 17, h) * (1 - sst(18.6, 19.2, h))) * 0.55 * dn };
+    const ride = G.Player && G.Player.veh ? 0.4 : 1, lv = { street: st * 0.55 * ride, traffic: cars * a * 0.32 * ride * (0.45 + 0.55 * dn), crowd: a * sst(0.55, 0.9, D + here.old * 0.15) * 0.4 * dn * ride, wind: 0.12 + 0.18 * (1 - D) + dust * 0.9 + here.up * 0.5, cricket: sst(0.45, 0.95, night) * (1 - 0.65 * D) * 0.6 * dn, parrot: clamp(here.veg * 1.6, 0, 1) * (sst(5.8, 6.6, h) * (1 - sst(8.6, 10, h)) + sst(16, 17, h) * (1 - sst(18.6, 19.2, h))) * 0.55 * dn };
     for (const k in lv) set(amb[k].g.gain, lv[k] * on, 0.7);
     if (!live) return; oneT -= dt; if (oneT > 0) return; oneT = 1.6 + Math.random() * 5;
     const near = (r0, r1) => { const q = Math.random() * 6.283, r = r0 + Math.random() * (r1 - r0); return { x: c.x + Math.cos(q) * r, y: c.y + Math.sin(q) * r }; };
     if (!temples && G.HUD && G.HUD.places) temples = G.HUD.places.filter((q) => /mandir|temple|devi|shiv|ganesh|balaji|hanuman|masuriya|jasol|mata/i.test(q.n || ''));
     const day = 1 - night, puja = (h > 5.5 && h < 8.5) || (h > 18 && h < 20.5), T = temples && temples.find((q) => Math.hypot(q.x - c.x, q.y - c.y) < 170);
     const beast = G.Life.list.filter((q) => q.sp && VOX[q.sp] && q.st !== 'dead' && Math.hypot(q.x - c.x, q.y - c.y) < 45), one = beast.length && beast[(Math.random() * beast.length) | 0];
-    const W2 = [[T ? (puja ? 1.6 : 0.35) : puja && D > 0.3 ? 0.12 : 0, () => play(puja ? 'bells' : 'bell1', Object.assign(T ? { x: T.x, y: T.y } : near(60, 110), { range: 190, gain: T ? 1.1 : 0.8, vary: 0.03 }))], [day * 0.55, () => play(['crow0', 'crow1', 'crow2'], Object.assign(near(12, 60), { range: 130, gain: 0.55 }))], [one ? 0.5 : 0, () => play(VOX[one.sp], { x: one.x, y: one.y, range: 90, gain: 0.7, rate: vr(one) })], [night * 0.6 + 0.08, () => play(['dog0', 'dog1', 'dog2'], Object.assign(near(35, 95), { range: 170, gain: 0.75 }))], [a * D * 0.9, () => play(['horn0', 'horn1', 'horn2', 'horn3', 'hornm2'], Object.assign(near(60, 130), { range: 240, gain: 0.55, vary: 0.2, dur: 0.6, echo: 0.2 }))], [a * D * 0.25, () => play('cycle', Object.assign(near(8, 35), { range: 70, gain: 0.35 }))], [h > 4.2 && h < 7.6 ? 0.7 : 0, () => play('cock', Object.assign(near(50, 120), { range: 190, gain: 0.8 }))], [here.old * day * 0.12, () => play(['goat0', 'goat1'], Object.assign(near(15, 45), { range: 90, gain: 0.5 }))]];
+    const W2 = [[T ? (puja ? 1.6 : 0.35) : puja && D > 0.3 ? 0.12 : 0, () => play(puja ? 'bells' : 'bell1', Object.assign(T ? { x: T.x, y: T.y } : near(60, 110), { range: 190, gain: T ? 1.1 : 0.8, vary: 0.03 }))], [day * 0.55, () => play(['crow0', 'crow1', 'crow2'], Object.assign(near(12, 60), { range: 130, gain: 0.55 }))], [one ? 0.5 : 0, () => play(VOX[one.sp], { x: one.x, y: one.y, range: 90, gain: 0.7, rate: vr(one) })], [night * 0.6 + 0.08, () => play(['dog0', 'dog1', 'dog2'], Object.assign(near(35, 95), { range: 170, gain: 0.75 }))], [a * D * 0.9 * cars, () => play(['horn0', 'horn1', 'horn2', 'horn3', 'hornm2'], Object.assign(near(60, 130), { range: 240, gain: 0.55, vary: 0.2, dur: 0.6, echo: 0.2 }))], [a * D * 0.25, () => play('cycle', Object.assign(near(8, 35), { range: 70, gain: 0.35 }))], [h > 4.2 && h < 7.6 ? 0.7 : 0, () => play('cock', Object.assign(near(50, 120), { range: 190, gain: 0.8 }))], [here.old * day * 0.12, () => play(['goat0', 'goat1'], Object.assign(near(15, 45), { range: 90, gain: 0.5 }))]];
     let t = 0; for (const q of W2) t += q[0]; let r = Math.random() * Math.max(t, 0.9); for (const q of W2) { r -= q[0]; if (r <= 0) { q[1](); break; } }
   };
   S.update = function (dt) {

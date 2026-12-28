@@ -13,6 +13,7 @@ Plain JavaScript and WebGL 2. The folder `game/` is a normal website: any web se
 | Drawing | `render.js`, `glow.js` (light at night), `signs.js`, `textures.js` (all textures are drawn by code) |
 | Cars and traffic | `cars.js`, `veh.js`, `drive.js`, `cab.js`, `nav.js`, `flow.js`, `traffic.js`, `far.js` |
 | People, police, missions | `life.js`, `police.js`, `missions.js` |
+| Shops you can walk into: one line per shop. What they sell: `MENU` in `missions.js` | `shops.js` |
 | Player, keyboard, touch, menus | `player.js`, `input.js`, `touch.js`, `hud.js` |
 | Full screen, back button of a phone | `screen.js` |
 | Builder mode: real coordinates, jump, pictures | `builder.js` |
