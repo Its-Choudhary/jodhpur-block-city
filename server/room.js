@@ -29,6 +29,7 @@ export class Room {
 
   // sock = {send(text or bytes), close(code, reason)}; ip only limits how many connections one address can open and is not kept
   open(sock, ip = '') {
+    if (ip.includes(':') && !ip.includes('.')) ip = ip.split(':').slice(0, 4).join(':'); // one home has very many IPv6 addresses, all with the same beginning
     let n = 0; if (ip) for (const c of this.all) if (c.ip === ip) n++;
     const c = { sock, ip, id: -1, t0: this.clock(), heard: this.clock(), left: BURST, tl: this.clock(), st: null, seq: 0, at: 0, sent: null };
     if (n >= this.perIp || this.all.size >= MAX + 40) { this.say(c, { t: 'no', why: 'full' }); this.shut(c, 4001, 'full'); return null; }
