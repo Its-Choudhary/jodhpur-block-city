@@ -15,7 +15,7 @@ void main(){vec2 c=floor(vU+1e-4);float h=fract(sin(dot(c,vec2(12.9898,78.233)))
       HEAD + FOGF + LMF + `uniform sampler2D uT,uD;uniform vec3 uSunC,uAmb;uniform float uSh,uDet;uniform vec4 uH,uH2;in vec2 vU,vW;in vec3 vG;in float vL;void main(){if(uH.z>0.){vec2 q=vW*4.-uH.xy;q=vec2(q.x*uH2.x+q.y*uH2.y,q.y*uH2.x-q.x*uH2.y);if(abs(q.x)<uH.z&&abs(q.y)<uH.w)discard;}vec4 t=texture(uT,vU);float d=mix(1.,texture(uD,vW).r*.2+.9,uDet);float s=mix(1.,t.a,uSh);vec3 q=t.rgb*(uAmb+uSunC*s+(uL.w>0.?lm(vG)*1.55:vec3(0)))*vL*d;o=vec4(mix(q,uFog,vF),0);}`],
     mdl: [HEAD + FOGV + LMF + `layout(location=0)in vec3 aP;layout(location=1)in vec4 aV;layout(location=2)in vec4 aN;layout(location=3)in vec4 aC;layout(location=4)in vec4 i0;layout(location=5)in vec4 i1;layout(location=6)in vec4 i2;layout(location=7)in vec4 i3;uniform vec3 uSun,uSunC,uAmb;uniform float uNight;out vec4 vC;
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
-// people: 9/10 thigh right/left, 11/12 shin, 13/14 upper arm, 15/16 forearm, 17 head, 18 chest, 19 hips. i1.z = step phase, i1.w = how far they step, i2.w = pose: 1 aim, 2 sit, 3 punch, 4 hands up, 5 eat, 6 swing, 7 carry, 9 jump, 10 fly
+// people: 9/10 thigh right/left, 11/12 shin, 13/14 upper arm, 15/16 forearm, 17 head, 18 chest, 19 hips. i1.z = step phase, i1.w = how far they step, i2.w = pose: 1 aim, 2 sit, 3 punch, 4 hands up, 5 eat, 6 swing, 7 carry, 8 kneel and aim, 9 jump, 10 fly
 void body(inout vec3 p,inout vec3 n,float k,vec3 pv){float s=1.,q=i2.w;if(q>90.){s=q-100.;q=0.;}
 float S=i1.z,A=i1.w,G=smoothstep(.76,.95,A),W=max(0.,A-.06)*1.07,d=mod(k,2.)>.5?1.:-1.,f=S+(d<0.?3.14159:0.),sf=sin(f),up=1.,ln=.05*W+.17*G;
 float h=W*(sf+.1*A),kn=W*(.16+(1.+.75*G)*max(0.,cos(f+.3))),sh=-A*sf*(.7+.15*G),el=.17+.45*A+G*.85,sw=.03,sp=0.;
@@ -26,6 +26,7 @@ else if(q>3.5&&q<4.5){sh=2.85;el=.2;sw=-.1;}
 else if(q>4.5&&q<5.5){if(d>0.){sh=.8+.1*sin(S*3.);el=2.05+.1*sin(S*3.);sw=.35;}}
 else if(q>5.5&&q<6.5){float t=clamp(S*.4,0.,1.);h=d>0.?-.3:.36;kn=.34;ln=.12*t;if(d>0.){sh=t<.35?mix(.7,2.85,t/.35):mix(2.85,.45,smoothstep(.35,.75,t));el=mix(1.3,.05,smoothstep(.2,.7,t));}else{sh=.5;el=1.3;}sw=.12;}
 else if(q>6.5&&q<7.5){float t=sin(S)*W*.12;if(d>0.){sh=.12+t;el=1.2;sw=.3;}else{sh=.62+t;el=.95;sw=.75;}}
+else if(q>7.5&&q<8.5){h=d>0.?.12:1.5;kn=d>0.?1.62:1.52;up=0.;ln=.06;if(d>0.){sh=1.5;el=0.;sw=.1;}else{sh=1.3;el=.22;sw=.62;}}
 else if(q>8.5&&q<9.5){h=d>0.?1.05:-.2;kn=d>0.?1.45:.8;sh=d>0.?-.55:.75;el=.8;up=0.;ln=.1;}
 else if(q>9.5){h=-.06+.07*sin(S*3.)*d;kn=.14;up=0.;ln=0.;if(d>0.){sh=2.95;el=0.;}else{sh=-.2;el=.1;}}
 if(k<12.5){float L=.4*s;vec3 r=p-pv;if(k>10.5){r.xz=rot(h-kn)*r.xz;n.xz=rot(h-kn)*n.xz;r+=vec3(sin(h)*L,0.,-cos(h)*L);pv.z+=L;}else{r.xz=rot(h)*r.xz;n.xz=rot(h)*n.xz;}r.y+=d*sp*clamp(r.x/L,0.,1.);p=pv+r;}

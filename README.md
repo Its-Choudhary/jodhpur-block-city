@@ -101,14 +101,14 @@ Simple steps, for you and for your AI.
 - More than 80 places built by hand: Mehrangarh, Ghanta Ghar, Umaid Bhawan, Jaswant Thada, Mandore, the gates, temples, circles, colleges. You can walk into many of them.
 - Shops you walk into: sweets, samosa, dhabas where you sit down and eat, medical stores, clothes, weapons. *Esc → Shops* shows the way to the nearest.
 - Health comes back by itself after a few seconds, on foot and in a car. Food and the first aid boxes at 80 hospitals work faster.
-- Cars, buses, autos, bikes, traffic that changes with the time of day, police, ten story missions, races, day and night.
+- Cars, buses, autos, bikes, traffic that changes with the time of day, police that search, chase and set road blocks, ten story missions, races, day and night.
 - Made for weak computers: plain JavaScript and WebGL 2, no game engine. There is a "Very low" graphics setting for old laptops and phones.
 
 ## Controls
 
 **Phone or tablet:** hold it sideways. Left thumb walks or steers, right side of the screen looks around, buttons do the rest. Tap the small map for the big one. The back button of the phone goes one step back in the menus.
 
-**Laptop:** `W A S D` walk and drive, mouse looks, `F` gets in and out of a car, `E` talks, buys and reads, `1` to `7` or the wheel changes the weapon, `Space` jumps or pulls the handbrake, `Shift` runs, `M` map, `V` camera, `T` fly, `B` binoculars, `X` full screen, `Esc` pause. The full list is under *Controls* in the game.
+**Laptop:** `W A S D` walk and drive, mouse looks, `F` gets in and out of a car, `E` talks, buys and reads, `1` to `7` or the wheel changes the weapon, `Space` jumps or pulls the handbrake, `Shift` runs, `Z` puts your hands up when the police are after you, `M` map, `V` camera, `T` fly, `B` binoculars, `X` full screen, `Esc` pause. The full list is under *Controls* in the game.
 
 **Full screen:** press the orange button at the top right, or `X` on a laptop. The game then covers everything, without the browser bar. An iPhone does not allow this for web pages: tap *Share → Add to Home Screen* and open the game from there.
 

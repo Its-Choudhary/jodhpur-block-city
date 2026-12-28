@@ -12,7 +12,11 @@ Plain JavaScript and WebGL 2. The folder `game/` is a normal website: any web se
 | Hand-made places | `landmarks.js` (the kit), `places.js`, `fort.js`, `famous.js`, ... and `areas/` for contributors |
 | Drawing | `render.js`, `glow.js` (light at night), `signs.js`, `textures.js` (all textures are drawn by code) |
 | Cars and traffic | `cars.js`, `veh.js`, `drive.js`, `cab.js`, `nav.js`, `flow.js`, `traffic.js`, `far.js` |
-| People, police, missions | `life.js`, `police.js`, `missions.js` |
+| People, missions | `life.js`, `missions.js` |
+| Police: stars, witnesses, searching, cars, road blocks | `police.js` |
+| Police: officers on foot (eyes, cover, arrests) | `cops.js` |
+| Police: helicopter; patrols, check points, thief chases | `heli.js`, `patrol.js` |
+| Police: everything they say (add your own lines here) | `coptalk.js` |
 | Shops you can walk into: one line per shop. What they sell: `MENU` in `missions.js` | `shops.js` |
 | Player, keyboard, touch, menus | `player.js`, `input.js`, `touch.js`, `hud.js`, `map.js` (small and big map) |
 | Full screen, back button of a phone | `screen.js` |
