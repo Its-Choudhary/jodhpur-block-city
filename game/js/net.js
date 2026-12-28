@@ -2,7 +2,7 @@
 // The server (folder "server") only passes on names, looks and positions. Traffic, people, police and missions stay your own.
 (function () {
   const G = window.G, R = G.R, H = G.HUD, V = G.Veh, pl = G.Player, P = G.Phys, hy = Math.hypot, PI = Math.PI, clamp = G.clamp;
-  const CITY = ''; // the public server; tools/check.mjs compares it with the safety line in index.html
+  const CITY = 'wss://jodhpur-block-city.jodhpur-game.workers.dev/ws'; // the public server; tools/check.mjs compares it with the safety line in index.html
   const HERE = location.port === '8792' ? (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws' : CITY;
   const VER = 1, SIZE = 22, DELAY = 300, NEAR = 450, AWAY = 900;
   const N = (G.Net = { can: !!HERE, st: 'off', id: -1, name: '', max: 60, all: new Map(), cars: [], sent: 0, got: 0 });
