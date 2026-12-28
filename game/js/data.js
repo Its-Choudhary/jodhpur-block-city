@@ -2,11 +2,13 @@
 (function (root) {
   const G = root.G, W = (G.W = { ready: false }), Grid = G.Grid;
   const TA = { Float32Array, Uint32Array, Uint16Array, Uint8Array, Int8Array, Int16Array, Int32Array };
+  // a page that the browser kept from before an update of the public site: load it once more to get the newest game
+  W.newest = async () => { if (!G.ver) return; try { const r = await fetch('version.txt', { cache: 'no-store' }), v = r.ok ? await r.text() : ''; if (v && v !== G.ver.js && !G.ready && sessionStorage.getItem('newest') !== v) { sessionStorage.setItem('newest', v); location.reload(); } } catch {} };
   W.load = async function (base, forWorker, say) {
     say = say || (() => {}); say('Loading Jodhpur', 0.05);
     // the large file reports how much has arrived, so that slow connections see the bar move
     const big = async (u) => { const r = await fetch(u), n = +r.headers.get('content-length') || 0; if (!G.progress || !n || !r.body || !r.body.getReader) return r.arrayBuffer(); const L = [], rd = r.body.getReader(); let k = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; L.push(value); k += value.length; G.progress(Math.min(1, k / n), k); } const o = new Uint8Array(k); k = 0; for (const c of L) { o.set(c, k); k += c.length; } return o.buffer; };
-    const [gz, side, sts, lev] = await Promise.all([big(base + 'data/city.bin.gz'), fetch(base + 'data/city.json').then((r) => r.json()), G.Streets ? G.Streets.load(base) : null, G.Streets && !root.RAW_GROUND ? G.Streets.load(base, 'level') : null]);
+    const [gz, side, sts, lev] = await Promise.all([big(base + G.url('data/city.bin.gz')), fetch(base + G.url('data/city.json')).then((r) => r.json()), G.Streets ? G.Streets.load(base) : null, G.Streets && !root.RAW_GROUND ? G.Streets.load(base, 'level') : null]);
     let raw = gz; const mg = new Uint8Array(gz, 0, 2); if (mg[0] === 0x1f && mg[1] === 0x8b) raw = await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     const dv = new DataView(raw), hl = dv.getUint32(0, true), hd = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, hl))), b0 = 4 + hl; const esc = {};
     const join = (s) => { const n = s.len, u = new Uint8Array(raw, b0 + s.off, n * 2), o = new Uint16Array(n); for (let i = 0; i < n; i++) o[i] = u[i] | (u[n + i] << 8); return o; };

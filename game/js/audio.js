@@ -20,7 +20,7 @@
   S.load = async function () {
     if (S.loading) return S.loading;
     return (S.loading = (async () => { try {
-      const a = await (await fetch('data/sounds.bin')).arrayBuffer(), n = new DataView(a).getUint32(0, true), m = JSON.parse(new TextDecoder().decode(new Uint8Array(a, 4, n))), names = Object.keys(m), oc = new OfflineAudioContext(1, 1, 32000);
+      const a = await (await fetch(G.url('data/sounds.bin'))).arrayBuffer(), n = new DataView(a).getUint32(0, true), m = JSON.parse(new TextDecoder().decode(new Uint8Array(a, 4, n))), names = Object.keys(m), oc = new OfflineAudioContext(1, 1, 32000);
       await Promise.all(names.map(async (k) => { B[k] = await oc.decodeAudioData(a.slice(4 + n + m[k].o, 4 + n + m[k].o + m[k].n)); M[k] = m[k]; }));
       S.loaded = names.length; start();
     } catch (e) { S.failed = String(e); } })());

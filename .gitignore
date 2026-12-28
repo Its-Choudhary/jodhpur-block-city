@@ -3,6 +3,7 @@ node_modules/
 /shots/
 /refs/
 /dist/
+/site/
 *.log
 .env*
 .claude/settings.local.json

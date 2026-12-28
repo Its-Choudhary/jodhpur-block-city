@@ -1,6 +1,8 @@
 // Shared helpers (main thread and worker): maths, hashing, earcut-style triangulation, spatial grid.
 (function (root) {
   const G = (root.G = root.G || {});
+  // the public site gives every file a version number (tools/site.mjs fills this in), so that browsers never mix old and new files
+  G.ver = null; G.url = (p) => (G.ver ? p + '?v=' + (G.ver.data[p] || G.ver.js) : p);
   // real coordinates <-> game metres (x to the east, y to the SOUTH), and compass headings (0 north, 90 east) <-> game angles (0 east, PI / 2 south)
   const MX = 111320 * Math.cos((26.3 * Math.PI) / 180), MY = 111200; G.geo = (lat, lon) => [(lon - 72.93) * MX, (26.375 - lat) * MY]; G.real = (x, y) => [26.375 - y / MY, 72.93 + x / MX];
   G.compass = (a) => ((((a * 180) / Math.PI + 90) % 360) + 360) % 360; G.fromCompass = (h) => ((h - 90) * Math.PI) / 180;

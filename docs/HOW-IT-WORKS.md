@@ -42,6 +42,7 @@ The world is cut into blocks. Near the player they have full detail, further awa
 - `node tools/street-work/road-by-name.mjs "Name" 140` the line of a road by its name
 - `node tools/street-work/blocked-lanes.mjs` walls across small lanes
 - `node tools/check.mjs --worst` older places with something solid on a road
+- `node tools/site.mjs site` the copy for the public site, made by GitHub after every change: every file gets a version number, so that players see an update after a normal reload. The title screen shows the date of the version
 
 ## Speed
 

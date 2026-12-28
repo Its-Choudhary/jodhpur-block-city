@@ -2,9 +2,10 @@
 (async function () {
   const $ = (id) => document.getElementById(id); G.testing = /[?&]test/.test(location.search); G.loading = true;
   const say = (t, p) => { const e = $('loadmsg'); if (e) e.textContent = t; const b = $('loadbar'); if (b && p) b.style.width = p * 100 + '%'; };
+  G.W.newest();
   if (!G.R.init($('game'))) { say('This phone or computer cannot show the game (it needs WebGL 2). Try a newer browser.'); return; }
   G.R.resize(); addEventListener('resize', G.R.resize);
-  const img = new Image(); img.src = 'data/overview.jpg'; const ip = img.decode().then(() => { G.R.setOverview(img); G.overview = img; });
+  const img = new Image(); img.src = G.url('data/overview.jpg'); const ip = img.decode().then(() => { G.R.setOverview(img); G.overview = img; });
   G.progress = (f, b) => say('Loading the city, ' + Math.round(f * 100) + ' %' + (f < 1 && b > 0 && performance.now() > 9000 ? '. Only slow the first time' : ''), 0.04 + 0.4 * f); await G.W.load('', false, say); G.progress = null; await ip; G.R.buildWater(); say('Building the city', 0.65); await new Promise((r) => G.R.startWorker('', r));
   if (G.Game) await G.Game.init(); let last = performance.now();
   G.step = (dt) => { G.R.env.time += dt; if (G.Game) G.Game.update(dt); G.R.lampGlow(); G.R.placeGlow(); if (G.Signs && G.Signs.glow) G.Signs.glow(); if (G.Builder) G.Builder.mark(); G.R.frame(dt); if (G.Builder) G.Builder.draw(dt); if (G.HUD) G.HUD.draw(dt); if (G.Touch) G.Touch.draw(); if (G.Full) G.Full.draw(); };
