@@ -52,6 +52,7 @@ You can still improve these. Change the existing file then, do not build on top.
 | Military Hospital front, ECHS polyclinic (public side) | `hospital.js`, `echs.js` |
 | Paota and the new bus stand, Shekhaji Ka Talab | `paota.js`, `shekhaji.js` |
 | K Mall and the road around it | `kmall.js` |
+| Blue City Mall, Ashapurna Mall, Ansal Royal Plaza, Reliance Mall (outside and inside) | `malls.js`, shop parts in `mallkit.js` |
 | Umaid Stadium | `umaidstadium.js` |
 | 27 shops you can walk into, all over the city | `shops.js` |
 
