@@ -47,3 +47,5 @@ The world is cut into blocks. Near the player they have full detail, further awa
 ## Speed
 
 Aim: smooth on an old laptop with built-in graphics and on a normal phone. Measured on an Apple M2 (1280 × 720, night, busy places): 60 pictures a second on every level, one frame costs about 1.5-2 ms on "Very low" and 3-4 ms on "High". In a phone simulation with a processor five times slower it still ran at 60, but **real weak phones and PCs have not been tested yet**. Reports are welcome.
+
+On laptops with a fine screen "High" draws up to 4.1 million points, about every point of the screen (`G.PRE` in `game.js`); on the same Apple M2 that also ran at 60. When a computer is too slow, the game first draws fewer points and then steps down one level. When fewer points do not help, it goes back to the sharp picture (`R.adapt` in `render.js`).

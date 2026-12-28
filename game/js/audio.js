@@ -30,20 +30,22 @@
 
   // ---------------- where a sound comes from ----------------
   const REF = 7;
-  function spatial(x, y, range) { // loudness, side and dullness of a sound at (x,y)
+  // height difference to the listener. The camera behind the player hangs a little higher: that does not count. Without z the sound comes from the ground
+  const rise = (x, y, z) => Math.max(0, Math.abs(G.R.cam.z - (z === undefined ? (G.W.ready ? G.W.terr(x, y) : G.R.cam.z) : z)) - 4);
+  function spatial(x, y, range, z) { // loudness, side and dullness of a sound at (x,y,z)
     if (x === undefined) return { g: 1, p: 0, d: 0 };
-    const c = G.R.cam, dx = x - c.x, dy = y - c.y, d = Math.hypot(dx, dy), r = range || 140, e = 1 - d / r; if (e <= 0) return { g: 0, p: 0, d };
+    const c = G.R.cam, dx = x - c.x, dy = y - c.y, d = Math.hypot(dx, dy, rise(x, y, z)), r = range || 140, e = 1 - d / r; if (e <= 0) return { g: 0, p: 0, d };
     const near = Math.min(1, d / 5); return { g: Math.min(1, REF / Math.max(REF, d)) ** 0.75 * Math.min(1, e * 2.2), p: clamp(((-dx * Math.sin(c.yaw) + dy * Math.cos(c.yaw)) / Math.max(1, d)) * 0.85 * near, -0.85, 0.85), d };
   }
   const dull = (d) => 18000 / (1 + (d / 55) ** 1.5);
   // pitch change of something driving towards or away from the listener
   let lx = 0, ly = 0, lvx = 0, lvy = 0;
-  const doppler = (v) => { const dx = v.x - lx, dy = v.y - ly, d = Math.hypot(dx, dy); if (d < 1.5) return 1; return clamp(1 - (((v.vx || 0) - lvx) * dx + ((v.vy || 0) - lvy) * dy) / d / 340, 0.82, 1.22); };
+  const doppler = (v) => { const dx = v.x - lx, dy = v.y - ly, d = Math.hypot(dx, dy, rise(v.x, v.y, v.z)); if (d < 1.5) return 1; return clamp(1 - (((v.vx || 0) - lvx) * dx + ((v.vy || 0) - lvy) * dy) / d / 340, 0.82, 1.22); };
   const pick = (a) => (Array.isArray(a) ? a[(Math.random() * a.length) | 0] : a), last = {};
   // one recording, once. o: x,y,range,gain,rate,vary,when,echo,to,dur
   function play(name, o = {}) {
     if (!ac) return true; name = pick(name); const b = B[name]; if (!b) return false;
-    const sp = spatial(o.x, o.y, o.range), v = (o.gain === undefined ? 1 : o.gain) * sp.g; if (v < 0.004) return true;
+    const sp = spatial(o.x, o.y, o.range, o.z), v = (o.gain === undefined ? 1 : o.gain) * sp.g; if (v < 0.004) return true;
     const t = ac.currentTime + (o.when || 0); if (last[name] && t - last[name] < 0.03 && t >= last[name]) return true; if (S.live > 34 && v < 0.25) return true; last[name] = t;
     const s = ac.createBufferSource(); s.buffer = b; s.playbackRate.value = (o.rate || 1) * (1 + (Math.random() - 0.5) * (o.vary === undefined ? 0.07 : o.vary));
     const g = gain(v); let n = s; if (sp.d > 18) { const f = filt('lowpass', dull(sp.d), 0.4); n.connect(f); n = f; } n.connect(g); let e = g; if (sp.p) { const p = ac.createStereoPanner(); p.pan.value = sp.p; g.connect(p); e = p; } e.connect(o.to || (o.x === undefined ? own : world)); if (o.echo) g.connect(gain(o.echo, echo));
@@ -53,46 +55,46 @@
   S.play = play;
   // generated sounds (menu tones, and the way out when a recording is missing)
   function burst(o) {
-    if (!ac) return; const sp = spatial(o.x, o.y, o.range); if (sp.g < 0.01) return; const t = ac.currentTime + (o.when || 0), s = ac.createBufferSource(); s.buffer = noiseBuf; const f = filt(o.type || 'lowpass', o.f0, o.q || 1), g = gain(0.0001, o.x === undefined ? own : world);
+    if (!ac) return; const sp = spatial(o.x, o.y, o.range, o.z); if (sp.g < 0.01) return; const t = ac.currentTime + (o.when || 0), s = ac.createBufferSource(); s.buffer = noiseBuf; const f = filt(o.type || 'lowpass', o.f0, o.q || 1), g = gain(0.0001, o.x === undefined ? own : world);
     f.frequency.setValueAtTime(o.f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, o.f1 || o.f0), t + o.dur); s.connect(f); f.connect(g); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime((o.gain || 0.5) * sp.g, t + (o.atk || 0.004)); g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur); s.start(t, Math.random() * 1.5); s.stop(t + o.dur + 0.05);
   }
   function tone(o) { if (!ac) return; const t = ac.currentTime + (o.when || 0), g = gain(0.0001, menu), os = ac.createOscillator(); os.type = o.type || 'sine'; os.frequency.setValueAtTime(o.f0, t); if (o.f1) os.frequency.exponentialRampToValueAtTime(o.f1, t + o.dur); os.connect(g); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(o.gain || 0.3, t + (o.atk || 0.006)); g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur); os.start(t); os.stop(t + o.dur + 0.05); }
   const bar = (f, when, k = 1, d = 0.45) => { tone({ f0: f, dur: d, gain: 0.2 * k, when }); tone({ f0: f * 3.98, dur: d * 0.3, gain: 0.05 * k, when }); tone({ f0: f * 2, dur: d * 0.6, gain: 0.04 * k, when }); }; // a small wooden bar, soft
   S.burst = burst; S.tone = tone;
-  const at = (e) => (e && e.x !== undefined ? e : e && e.veh ? e.veh : { x: undefined, y: undefined }), hs = (v) => (v.hs === undefined ? (v.hs = Math.random()) : v.hs);
+  const at = (e) => (e && e.x !== undefined ? e : e && e.veh ? e.veh : { x: undefined, y: undefined, z: undefined }), hs = (v) => (v.hs === undefined ? (v.hs = Math.random()) : v.hs);
 
   // ---------------- guns, blows, crashes ----------------
   const GUN = { pistol: ['pistol', 0.8, 1], katta: ['katta', 0.95, 1.05], shotgun: ['shotgun', 1, 0.95], ak: ['ak', 0.85, 1], smg: ['ak', 0.6, 1.25] };
-  S.gun = function (k, x, y) { const q = GUN[k] || GUN.pistol, d = x === undefined ? 0 : spatial(x, y, 420).d; if (d > 110 && play('far', { x, y, range: 420, gain: 1.6 })) return; if (!play(q[0], { x, y, range: 420, gain: q[1], rate: q[2], echo: 0.55, vary: 0.05 })) burst({ dur: 0.2, f0: 5000, f1: 400, gain: 0.6, x, y, range: 200 }); if (k === 'shotgun') play('pump', { x, y, range: 40, gain: 0.7, when: 0.42 }); };
-  S.rocket = (p) => { play('hiss', { x: p.x, y: p.y, range: 240, gain: 0.9, rate: 0.8, echo: 0.3 }); };
-  S.explosion = function (x, y, r) { if (!ac) return; const big = clamp(r / 6, 0.6, 1.4), sp = spatial(x, y, 700); if (!play(['boom', 'boom2'], { x, y, range: 700, gain: 1.25 * big, rate: 1.08 - 0.12 * big, echo: 0.5 })) burst({ dur: 1.4, f0: 2200, f1: 60, gain: 1.2, x, y, range: 330, q: 0.5 }); if (sp.g > 0.05) { play('boom2', { x, y, range: 700, gain: 0.7 * big, rate: 0.7 }); if (sp.d < 60) play('glass2', { x, y, range: 90, gain: 0.5, when: 0.12 }); } };
-  S.flame = function (p) { if (S.flameT && S.flameT > G.R.env.time) return; S.flameT = G.R.env.time + 0.12; burst({ dur: 0.2, f0: 1400, f1: 700, type: 'bandpass', gain: 0.3, x: p.x, y: p.y, range: 90 }); };
-  S.zap = (p) => burst({ dur: 0.08, f0: 5000, f1: 2500, type: 'bandpass', q: 3, gain: 0.3, x: p.x, y: p.y, range: 60 });
-  S.punch = (p) => { play('punch', { x: p.x, y: p.y, range: 60, gain: 0.8, vary: 0.2 }); play('body', { x: p.x, y: p.y, range: 60, gain: 0.3, rate: 1.3, vary: 0.2 }); };
+  S.gun = function (k, x, y, z) { const q = GUN[k] || GUN.pistol, d = x === undefined ? 0 : spatial(x, y, 420, z).d; if (d > 110 && play('far', { x, y, z, range: 420, gain: 1.6 })) return; if (!play(q[0], { x, y, z, range: 420, gain: q[1], rate: q[2], echo: 0.55, vary: 0.05 })) burst({ dur: 0.2, f0: 5000, f1: 400, gain: 0.6, x, y, z, range: 200 }); if (k === 'shotgun') play('pump', { x, y, z, range: 40, gain: 0.7, when: 0.42 }); };
+  S.rocket = (p) => { play('hiss', { x: p.x, y: p.y, z: p.z, range: 240, gain: 0.9, rate: 0.8, echo: 0.3 }); };
+  S.explosion = function (x, y, r, z) { if (!ac) return; const big = clamp(r / 6, 0.6, 1.4), sp = spatial(x, y, 700, z); if (!play(['boom', 'boom2'], { x, y, z, range: 700, gain: 1.25 * big, rate: 1.08 - 0.12 * big, echo: 0.5 })) burst({ dur: 1.4, f0: 2200, f1: 60, gain: 1.2, x, y, z, range: 330, q: 0.5 }); if (sp.g > 0.05) { play('boom2', { x, y, z, range: 700, gain: 0.7 * big, rate: 0.7 }); if (sp.d < 60) play('glass2', { x, y, z, range: 90, gain: 0.5, when: 0.12 }); } };
+  S.flame = function (p) { if (S.flameT && S.flameT > G.R.env.time) return; S.flameT = G.R.env.time + 0.12; burst({ dur: 0.2, f0: 1400, f1: 700, type: 'bandpass', gain: 0.3, x: p.x, y: p.y, z: p.z, range: 90 }); };
+  S.zap = (p) => burst({ dur: 0.08, f0: 5000, f1: 2500, type: 'bandpass', q: 3, gain: 0.3, x: p.x, y: p.y, z: p.z, range: 60 });
+  S.punch = (p) => { play('punch', { x: p.x, y: p.y, z: p.z, range: 60, gain: 0.8, vary: 0.2 }); play('body', { x: p.x, y: p.y, z: p.z, range: 60, gain: 0.3, rate: 1.3, vary: 0.2 }); };
   S.hurt = (p, dead) => { if (dead) S.pedDie(p); else S.pedHurt(p); };
-  S.swing = (p) => { play(['swish', 'swish2'], { x: p.x, y: p.y, range: 40, gain: 0.9, vary: 0.25 }); }; S.throwSnd = (p) => { play('swish2', { x: p.x, y: p.y, range: 40, gain: 0.9 }); };
-  S.glass = (e) => { const a = at(e); play(['glass', 'glass2'], { x: a.x, y: a.y, range: 110, gain: 0.8 }); };
+  S.swing = (p) => { play(['swish', 'swish2'], { x: p.x, y: p.y, z: p.z, range: 40, gain: 0.9, vary: 0.25 }); }; S.throwSnd = (p) => { play('swish2', { x: p.x, y: p.y, z: p.z, range: 40, gain: 0.9 }); };
+  S.glass = (e) => { const a = at(e); play(['glass', 'glass2'], { x: a.x, y: a.y, z: a.z, range: 110, gain: 0.8 }); };
   S.click = () => { play('dopen', { gain: 0.35, rate: 2.2 }); }; S.reload = () => { play('reload', { gain: 0.8 }); };
   S.crash = function (v, k) { // k = 0..1 how hard
-    const a = at(v), t = ac ? ac.currentTime : 0; if (v && v.crT > t) return; if (v) v.crT = t + 0.13; const o = { x: a.x, y: a.y, range: 260, vary: 0.16 };
-    if (k < 0.3) { if (!play(['metal', 'clang'], Object.assign(o, { gain: 0.35 + k, rate: 1.15, range: 120 }))) burst({ dur: 0.25, f0: 1800, f1: 140, gain: 0.7 * k, x: a.x, y: a.y }); }
-    else { play(k > 0.65 ? 'crash1' : ['crash0', 'crash2'], Object.assign(o, { gain: 0.45 + 0.6 * k, echo: 0.25 })); play('thud', { x: a.x, y: a.y, range: 160, gain: 0.7 * k, rate: 0.8 }); if (k > 0.55) play('glass', { x: a.x, y: a.y, range: 120, gain: 0.6, when: 0.05 }); }
+    const a = at(v), t = ac ? ac.currentTime : 0; if (v && v.crT > t) return; if (v) v.crT = t + 0.13; const o = { x: a.x, y: a.y, z: a.z, range: 260, vary: 0.16 };
+    if (k < 0.3) { if (!play(['metal', 'clang'], Object.assign(o, { gain: 0.35 + k, rate: 1.15, range: 120 }))) burst({ dur: 0.25, f0: 1800, f1: 140, gain: 0.7 * k, x: a.x, y: a.y, z: a.z }); }
+    else { play(k > 0.65 ? 'crash1' : ['crash0', 'crash2'], Object.assign(o, { gain: 0.45 + 0.6 * k, echo: 0.25 })); play('thud', { x: a.x, y: a.y, z: a.z, range: 160, gain: 0.7 * k, rate: 0.8 }); if (k > 0.55) play('glass', { x: a.x, y: a.y, z: a.z, range: 120, gain: 0.6, when: 0.05 }); }
   };
-  S.ping = (v) => { play('metal', { x: v.x, y: v.y, range: 100, gain: 0.35, rate: 1.9, vary: 0.3, dur: 0.22 }); }; S.hit = () => { };
-  S.thud = (v) => { play(['thud', 'body'], { x: v.x, y: v.y, range: 110, gain: 0.75, vary: 0.15 }); };
-  S.splash = (v) => { play('splash', { x: v.x, y: v.y, range: 140, gain: 0.8 }); };
+  S.ping = (v) => { play('metal', { x: v.x, y: v.y, z: v.z, range: 100, gain: 0.35, rate: 1.9, vary: 0.3, dur: 0.22 }); }; S.hit = () => { };
+  S.thud = (v) => { play(['thud', 'body'], { x: v.x, y: v.y, z: v.z, range: 110, gain: 0.75, vary: 0.15 }); };
+  S.splash = (v) => { play('splash', { x: v.x, y: v.y, z: v.z, range: 140, gain: 0.8 }); };
   S.door = () => { play('dopen', { gain: 0.8 }); play(['dclose', 'dclose2'], { gain: 0.85, when: 0.42 }); };
   let skT = 0; S.skid = () => { if (ac) skT = ac.currentTime + 0.2; };
   S.horn = function (v) {
-    const d = v.d, q = hs(v), o = { x: v.x, y: v.y, range: 300, gain: v.isPlayer ? 0.75 : 0.6, vary: 0, echo: 0.12 }, dp = doppler(v);
+    const d = v.d, q = hs(v), o = { x: v.x, y: v.y, z: v.z, range: 300, gain: v.isPlayer ? 0.75 : 0.6, vary: 0, echo: 0.12 }, dp = doppler(v);
     if (d.two) play(q < 0.5 ? 'horn0' : 'horn3', Object.assign(o, { rate: (1.22 + q * 0.16) * dp, gain: o.gain * 0.75, dur: 0.42 }));
     else if (d.l > 6) play(q < 0.4 ? 'hornm' : q < 0.7 ? 'hornm2' : 'air', Object.assign(o, { rate: (0.92 + ((q * 7) % 1) * 0.12) * dp, range: 380 }));
     else if (d.tuk) play('horn0', Object.assign(o, { rate: (1.08 + q * 0.1) * dp, gain: o.gain * 0.8 }));
     else play(['horn0', 'horn1', 'horn2', 'horn3'][(q * 4) | 0], Object.assign(o, { rate: (0.93 + ((q * 13) % 1) * 0.14) * dp, dur: 0.5 + ((q * 5) % 1) * 0.35 }));
   };
   const VOX = { cow: ['cow0', 'cow1'], dog: ['dog0', 'dog1'], goat: ['goat0', 'goat1'], camel: ['cow1'] }, wom = (p) => /woman|girl|saree|lady|aunty/.test(p.m || ''), vr = (p) => 0.9 + hs(p) * 0.2;
-  S.pedHurt = (p) => { play(wom(p) ? 'wom0' : 'man0', { x: p.x, y: p.y, range: 90, gain: 0.55, rate: vr(p), vary: 0.04 }); };
-  S.pedDie = (p) => { if (p.sp) { play(VOX[p.sp] || 'cow1', { x: p.x, y: p.y, range: 120, gain: 0.7, rate: 1.1 }); return; } play(wom(p) ? 'wom1' : ['man1', 'man2', 'man3'], { x: p.x, y: p.y, range: 130, gain: 0.6, rate: vr(p), vary: 0.04 }); play('body', { x: p.x, y: p.y, range: 60, gain: 0.5, when: 0.4 }); };
+  S.pedHurt = (p) => { play(wom(p) ? 'wom0' : 'man0', { x: p.x, y: p.y, z: p.z, range: 90, gain: 0.55, rate: vr(p), vary: 0.04 }); };
+  S.pedDie = (p) => { if (p.sp) { play(VOX[p.sp] || 'cow1', { x: p.x, y: p.y, z: p.z, range: 120, gain: 0.7, rate: 1.1 }); return; } play(wom(p) ? 'wom1' : ['man1', 'man2', 'man3'], { x: p.x, y: p.y, z: p.z, range: 130, gain: 0.6, rate: vr(p), vary: 0.04 }); play('body', { x: p.x, y: p.y, z: p.z, range: 60, gain: 0.5, when: 0.4 }); };
 
   // ---------------- menu and rewards ----------------
   S.pickup = () => { play('coin', { gain: 0.7 }); bar(784, 0.02, 0.7); bar(1175, 0.1, 0.7); }; S.cash = S.cashRegister = () => { play('cash', { gain: 0.7, vary: 0 }); };
@@ -112,29 +114,29 @@
   const set = (p, v, tc) => { if (Math.abs(p._v - v) < 0.002 * Math.abs(v) + 1e-5) return; p._v = v; p.setTargetAtTime(v, ac.currentTime, tc); };
   function voice() { const pan = ac.createStereoPanner(), g = gain(0, pan), lp = filt('lowpass', 1500, 0.6, g); return { g, pan, lp, L: [], v: null, kind: '' }; }
   function fit(e, kind) { if (e.kind === kind) return; for (const q of e.L) { q.g.gain.setTargetAtTime(0, ac.currentTime, 0.02); q.s.stop(ac.currentTime + 0.15); } e.kind = kind; e.L = kind && ENG[kind] ? ENG[kind].L.filter((n) => B[n]).map((n) => srcLoop(n, e.lp)) : []; if (kind === 'ev') { e.L = [1, 1.51].map((m) => { const o = ac.createOscillator(), g = gain(0, e.lp); o.type = 'sine'; o.connect(g); o.start(); return { s: o, g, f: m, k: 0 }; }); e.L.push(srcLoop('road', filt('highpass', 320, 0.5, e.lp))); } }
-  let road, air, sk1, sk2, amb = null, sir = [];
+  let road, air, sk1, sk2, amb = null, ground, sir = [];
   // the street recording has vehicles rushing past in it, which sounds wrong on an empty road: keep only its quiet part, joined softly into a loop
   const calm = (n, t0, t1) => { const b = B[n]; if (!b || b.duration < t1) return; const r = b.sampleRate, a = Math.floor(t0 * r), L = Math.floor((t1 - t0) * r), F = Math.floor(0.6 * r), o = ac.createBuffer(1, L - F, r), s = b.getChannelData(0), d = o.getChannelData(0); for (let i = 0; i < L - F; i++) { const k = i < F ? i / F : 1; d[i] = (s[a + i] * Math.sqrt(k) + (i < F ? s[a + L - F + i] * Math.sqrt(1 - k) : 0)) * 2.2; } B[n] = o; M[n] = Object.assign({}, M[n], { l: [0, (L - F) / r] }); };
   // how much real traffic moves around the listener: 0 none, 1 a busy road
-  let cars = 0; const flow = () => { let n = 0; const c = G.R.cam; for (const v of G.Veh.list) { if (v.isPlayer || v.dead || !v.driver || Math.abs(v.fwd || 0) < 1.5) continue; const d = Math.hypot(v.x - c.x, v.y - c.y); if (d < 160) n += 1 - d / 160; } return clamp(n / 5, 0, 1); };
+  let cars = 0; const flow = () => { let n = 0; const c = G.R.cam; for (const v of G.Veh.list) { if (v.isPlayer || v.dead || !v.driver || Math.abs(v.fwd || 0) < 1.5) continue; const d = Math.hypot(v.x - c.x, v.y - c.y, rise(v.x, v.y, v.z)); if (d < 160) n += (1 - d / 160) ** 2; } return clamp(n / 3.5, 0, 1); };
   function start() { // once the recordings are in
     const n = G.q && G.q.audioV ? G.q.audioV : 6; for (let i = 0; i < n; i++) { const e = voice(); e.pan.connect(world); S.voices.push(e); }
     road = srcLoop('road', filt('lowpass', 3000, 0.4, own)); air = srcLoop('wind', filt('highpass', 260, 0.4, own)); sk1 = srcLoop('skid', own); sk2 = srcLoop('skid2', own);
-    amb = {}; const bus = gain(1, world); calm('street', 2.3, 7.8); for (const k of ['street', 'traffic', 'crowd', 'wind', 'cricket', 'parrot']) amb[k] = srcLoop(k, bus);
+    amb = {}; ground = filt('lowpass', 18000, 0.4, world); const bus = gain(1, ground); calm('street', 2.3, 7.8); for (const k of ['street', 'traffic', 'crowd', 'wind', 'cricket', 'parrot']) amb[k] = srcLoop(k, k === 'wind' ? filt('highpass', 220, 0.4, world) : bus); // without its deep rumble, which sounds like a road
     for (let i = 0; i < 2; i++) { const pan = ac.createStereoPanner(), g = gain(0, pan), lp = filt('lowpass', 9000, 0.4, g); pan.connect(world); sir.push({ g, pan, lp, k: '', q: null }); }
   }
   let engT = 0, mine = null, bootT = 0, px = 0, py = 0, sd = 0, wasAir = 0;
   const kindOf = (v) => { const k = v.rail ? 'train' : v.d.snd || 'car'; return ENG[k] ? k : ''; };
   function engines(dt) {
     const c = G.R.cam, P = G.Player; engT -= dt;
-    if (engT <= 0) { engT = 0.3; const near = []; for (const v of G.Veh.list) { if ((v.dead && !v.fire) || (!v.driver && !v.isPlayer && !(v.fire > 0))) continue; const kind = kindOf(v); if (!kind) continue; const d2 = (v.x - c.x) ** 2 + (v.y - c.y) ** 2; if (d2 < 150 * 150) near.push([v.isPlayer ? -1 : d2, v]); }
+    if (engT <= 0) { engT = 0.3; const near = []; for (const v of G.Veh.list) { if ((v.dead && !v.fire) || (!v.driver && !v.isPlayer && !(v.fire > 0))) continue; const kind = kindOf(v); if (!kind) continue; const d2 = (v.x - c.x) ** 2 + (v.y - c.y) ** 2 + rise(v.x, v.y, v.z) ** 2; if (d2 < 150 * 150) near.push([v.isPlayer ? -1 : d2, v]); }
       near.sort((a, b) => a[0] - b[0]); const ch = near.slice(0, S.voices.length).map((e) => e[1]); for (const e of S.voices) if (e.v && !ch.includes(e.v)) e.v = null; for (const v of ch) if (!S.voices.some((e) => e.v === v)) { const e = S.voices.find((x) => !x.v); if (e) { e.v = v; e.fade = 0; fit(e, kindOf(v)); } } }
     for (const e of S.voices) {
       const v = e.v; if (!v) { set(e.g.gain, 0, 0.08); continue; } const d = v.d, me = v.isPlayer, E = ENG[e.kind] || ENG.car, sp = Math.abs(v.fwd || 0); e.fade = Math.min(1, e.fade + dt * 4);
       if (e.own !== me) { e.own = me; e.pan.disconnect(); e.pan.connect(me ? own : world); }
       let r, thr; if (me && v.rpm !== undefined) { r = clamp(v.rpm, 0, 1); thr = Math.max(0, v.ctl.thr); if (v.sh > 0) thr *= 0.25; if (v.d.two && v.ctl.thr < 0 && v.fwd > 1) thr = 0; }
       else { const q = clamp(sp / (d.topM * 0.9), 0, 1), gr = Math.min(3, Math.floor(q * 4)); r = sp < 0.4 ? 0.06 : 0.16 + ((q * 4) % 1) * (0.34 + gr * 0.04) + gr * 0.06; const ac2 = (sp - (e.ps || 0)) / Math.max(dt, 0.001); e.th = (e.th || 0) + (clamp(0.25 + ac2 * 0.3, 0, 1) - (e.th || 0)) * Math.min(1, dt * 4); thr = sp < 0.4 ? 0 : e.th; } e.ps = sp; e.r = (e.r || 0) + (r - (e.r || 0)) * Math.min(1, dt * 14); r = e.r;
-      const s = spatial(v.x, v.y, 170), dp = me ? 1 : doppler(v), one = 0.94 + hs(v) * 0.12, big = d.l > 6 ? 0.86 : 1;
+      const s = spatial(v.x, v.y, 170, v.z), dp = me ? 1 : doppler(v), one = 0.94 + hs(v) * 0.12, big = d.l > 6 ? 0.86 : 1;
       if (e.kind === 'ev') { for (const q of [0, 1]) { set(e.L[q].s.frequency, (210 + sp * 26) * e.L[q].f * dp, 0.06); set(e.L[q].g.gain, clamp(sp / 3, 0, 1) * (0.018 + 0.03 * thr) * (q ? 0.5 : 1), 0.1); } set(e.L[2].g.gain, clamp(sp / 14, 0, 1.2) * 0.9, 0.12); set(e.L[2].s.playbackRate, (1.15 + sp / 30) * dp, 0.1); } // an electric motor: a faint whine and the tyres
       else if (e.kind === 'train') { const k = clamp(sp / 9, 0, 1); set(e.L[0].g.gain, k, 0.2); set(e.L[0].s.playbackRate, (0.7 + sp / 40) * dp, 0.1); }
       else { const f = (E.f[0] + (E.f[1] - E.f[0]) * r) * one * big, n = e.L.length; let i = 0; while (i < n - 2 && f > e.L[i + 1].f) i++; const lo = e.L[i], hi = e.L[i + 1], x = hi ? clamp(Math.log(f / lo.f) / Math.log(hi.f / lo.f), 0, 1) : 0;
@@ -144,7 +146,7 @@
     }
     // our own vehicle: starter, tyres on the road, wind, squeal
     const v = P && P.veh; if (v !== mine) { if (v && !v.dead) { const k = v.d.snd || 'car'; if (k !== 'ev' && k !== 'none' && Math.abs(v.fwd || 0) < 1.5) { bootT = v.d.two ? 0.45 : 0.75; play('start', { gain: 0.6, rate: v.d.two ? 1.4 : v.d.l > 6 ? 0.8 : 1.05, dur: bootT + 0.5 }); } } mine = v; } if (bootT > 0) bootT -= dt;
-    const sp = v ? Math.hypot(v.vx, v.vy) : 0, open = v && (v.d.two || v.d.tuk || v.d.pedal), gr = v && !v.air ? 1 : 0; set(road.g.gain, gr * clamp(sp / 32, 0, 1) ** 1.2 * (cabin ? 0.75 : 0.5), 0.12); set(road.s.playbackRate, 0.72 + sp / 48, 0.12); set(air.g.gain, clamp((sp - 6) / 36, 0, 1) ** 1.6 * (open ? 1.7 : cabin ? 0.5 : 0.8), 0.2); set(air.s.playbackRate, 0.9 + sp / 60, 0.2);
+    const sp = v ? Math.hypot(v.vx, v.vy) : 0, open = v && (v.d.two || v.d.tuk || v.d.pedal), gr = v && !v.air ? 1 : 0; set(road.g.gain, gr * clamp(sp / 32, 0, 1) ** 1.2 * (cabin ? 0.75 : 0.5), 0.12); set(road.s.playbackRate, 0.72 + sp / 48, 0.12); const wd = !v && P && P.fly ? Math.min(45, P.fa || 0) : sp; set(air.g.gain, clamp((wd - 6) / 36, 0, 1) ** 1.6 * (open ? 1.7 : cabin ? 0.5 : v ? 0.8 : 0.3), 0.2); set(air.s.playbackRate, 0.9 + wd / 60, 0.2);
     const on = ac.currentTime < skT && v && !v.air ? clamp(sp / 14, 0.25, 1) : 0; set(sk1.g.gain, on * 0.34, on ? 0.03 : 0.09); set(sk2.g.gain, on * 0.42, on ? 0.03 : 0.09); if (on) { set(sk1.s.playbackRate, 0.86 + sp / 90, 0.08); set(sk2.s.playbackRate, 0.9 + sp / 110, 0.08); }
   }
   // ---------------- sirens: the two nearest ----------------
@@ -152,7 +154,7 @@
   function sirens(dt) {
     sirT -= dt; if (sirT <= 0) { sirT = 0.25; const a = []; for (const v of G.Veh.list) if (v.siren && !v.dead) a.push([(v.x - lx) ** 2 + (v.y - ly) ** 2, v]); a.sort((p, q) => p[0] - q[0]); const ch = a.slice(0, 2).map((q) => q[1]); for (const e of sir) if (!ch.includes(e.v)) e.v = null; for (const v of ch) if (!sir.some((e) => e.v === v)) { const e = sir.find((q) => !q.v); if (e) e.v = v; } }
     for (const e of sir) { const v = e.v; if (!v) { set(e.g.gain, 0, 0.12); if (e.q && e.g.gain.value < 0.002) { e.q.s.stop(); e.q = null; e.k = ''; } continue; } const k = v.id === 'ambulance' ? 'yelp' : 'wail'; if (e.k !== k) { if (e.q) e.q.s.stop(); e.q = srcLoop(k, e.lp); e.q.g.gain.value = 1; e.k = k; }
-      const s = spatial(v.x, v.y, 420); set(e.g.gain, 0.42 * (v.isPlayer ? 0.8 : s.g ** 0.8), 0.08); set(e.pan.pan, v.isPlayer ? 0 : s.p, 0.1); set(e.lp.frequency, dull(s.d * 0.7), 0.1); set(e.q.s.playbackRate, (0.96 + hs(v) * 0.08) * doppler(v), 0.05); }
+      const s = spatial(v.x, v.y, 420, v.z); set(e.g.gain, 0.42 * (v.isPlayer ? 0.8 : s.g ** 0.8), 0.08); set(e.pan.pan, v.isPlayer ? 0 : s.p, 0.1); set(e.lp.frequency, dull(s.d * 0.7), 0.1); set(e.q.s.playbackRate, (0.96 + hs(v) * 0.08) * doppler(v), 0.05); }
   }
   // ---------------- footsteps ----------------
   function steps() {
@@ -161,22 +163,23 @@
     const W = G.W, e = W.nearestEdge(p.x, p.y, 9), hard = p.z > W.terr(p.x, p.y) + 0.2 || W.densAt(p.x, p.y) > 110 || (e && e.d !== undefined && e.d < 6); play(hard ? ['step1', 'step2', 'step3', 'step0'] : ['sand0', 'sand1', 'sand2', 'sand3'], { gain: run ? 0.42 : 0.26, vary: 0.2, rate: run ? 1.08 : 1 });
   }
   // ---------------- the city around ----------------
-  let oneT = 3, temples = null, atT = 0, here = { dens: 0, veg: 0, old: 0 };
+  let oneT = 3, temples = null, atT = 0, here = { dens: 0, veg: 0, old: 0, h: 0 };
   S.act = (h) => 0.1 + 0.9 * sst(5.3, 9, h) * (1 - sst(20.6, 23.4, h)); // how busy the streets are
-  const cam3 = () => { const c = G.R.cam; return clamp(((c.z || 0) - G.W.terr(c.x, c.y) - 12) / 70, 0, 1); };
+  // how high the listener is above the ground. The higher, the quieter and duller the city below: voices go first, the road last
+  const high = () => { const c = G.R.cam; return Math.max(0, (c.z || 0) - G.W.terr(c.x, c.y)); }, low = (top) => 1 - sst(7, top, here.h);
   S.ambient = function (dt) {
     if (!amb) return; const W = G.W, c = G.R.cam, h = G.tod || 12, live = G.state === 'play' && W.ready, night = G.R.env.night || 0, dust = G.R.env.dust || 0; atT -= dt;
-    if (atT <= 0 && W.ready) { atT = 0.5; here.dens = W.densAt(c.x, c.y) / 255; here.veg = W.vegAt ? clamp(W.vegAt(c.x, c.y) / 255, 0, 1) : 0; here.old = W.inOldCity && W.inOldCity(c.x, c.y) ? 1 : 0; here.up = cam3(); cars = flow(); }
-    const a = S.act(h), D = here.dens, dn = 1 - here.up, on = live ? 1 : G.state === 'title' && W.ready ? 0.35 : 0, st = a * sst(0.4, 0.85, D) * dn;
-    const ride = G.Player && G.Player.veh ? 0.4 : 1, lv = { street: st * 0.55 * ride, traffic: cars * a * 0.32 * ride * (0.45 + 0.55 * dn), crowd: a * sst(0.55, 0.9, D + here.old * 0.15) * 0.4 * dn * ride, wind: 0.12 + 0.18 * (1 - D) + dust * 0.9 + here.up * 0.5, cricket: sst(0.45, 0.95, night) * (1 - 0.65 * D) * 0.6 * dn, parrot: clamp(here.veg * 1.6, 0, 1) * (sst(5.8, 6.6, h) * (1 - sst(8.6, 10, h)) + sst(16, 17, h) * (1 - sst(18.6, 19.2, h))) * 0.55 * dn };
+    if (atT <= 0 && W.ready) { atT = 0.5; here.dens = W.densAt(c.x, c.y) / 255; here.veg = W.vegAt ? clamp(W.vegAt(c.x, c.y) / 255, 0, 1) : 0; here.old = W.inOldCity && W.inOldCity(c.x, c.y) ? 1 : 0; here.h = high(); cars = flow(); set(ground.frequency, dull(here.h * 1.4), 0.5); }
+    const a = S.act(h), D = here.dens, on = live ? 1 : G.state === 'title' && W.ready ? 0.35 : 0, st = a * sst(0.4, 0.85, D) * low(80);
+    const ride = G.Player && G.Player.veh ? 0.4 : 1, lv = { street: st * 0.55 * ride, traffic: cars * a * 0.32 * ride * low(150), crowd: a * sst(0.55, 0.9, D + here.old * 0.15) * 0.4 * low(55) * ride, wind: 0.13 + 0.17 * (1 - D) * low(90) + dust * 0.9, cricket: sst(0.45, 0.95, night) * (1 - 0.65 * D) * 0.6 * low(50), parrot: clamp(here.veg * 1.6, 0, 1) * (sst(5.8, 6.6, h) * (1 - sst(8.6, 10, h)) + sst(16, 17, h) * (1 - sst(18.6, 19.2, h))) * 0.55 * low(70) };
     for (const k in lv) set(amb[k].g.gain, lv[k] * on, 0.7);
-    if (!live) return; oneT -= dt; if (oneT > 0) return; oneT = 1.6 + Math.random() * 5;
+    if (!live || here.h > 130) return; oneT -= dt; if (oneT > 0) return; oneT = 1.6 + Math.random() * 5;
     const near = (r0, r1) => { const q = Math.random() * 6.283, r = r0 + Math.random() * (r1 - r0); return { x: c.x + Math.cos(q) * r, y: c.y + Math.sin(q) * r }; };
     if (!temples && G.HUD && G.HUD.places) temples = G.HUD.places.filter((q) => /mandir|temple|devi|shiv|ganesh|balaji|hanuman|masuriya|jasol|mata/i.test(q.n || ''));
     const day = 1 - night, puja = (h > 5.5 && h < 8.5) || (h > 18 && h < 20.5), T = temples && temples.find((q) => Math.hypot(q.x - c.x, q.y - c.y) < 170);
     const beast = G.Life.list.filter((q) => q.sp && VOX[q.sp] && q.st !== 'dead' && Math.hypot(q.x - c.x, q.y - c.y) < 45), one = beast.length && beast[(Math.random() * beast.length) | 0];
-    const W2 = [[T ? (puja ? 1.6 : 0.35) : puja && D > 0.3 ? 0.12 : 0, () => play(puja ? 'bells' : 'bell1', Object.assign(T ? { x: T.x, y: T.y } : near(60, 110), { range: 190, gain: T ? 1.1 : 0.8, vary: 0.03 }))], [day * 0.55, () => play(['crow0', 'crow1', 'crow2'], Object.assign(near(12, 60), { range: 130, gain: 0.55 }))], [one ? 0.5 : 0, () => play(VOX[one.sp], { x: one.x, y: one.y, range: 90, gain: 0.7, rate: vr(one) })], [night * 0.6 + 0.08, () => play(['dog0', 'dog1', 'dog2'], Object.assign(near(35, 95), { range: 170, gain: 0.75 }))], [a * D * 0.9 * cars, () => play(['horn0', 'horn1', 'horn2', 'horn3', 'hornm2'], Object.assign(near(60, 130), { range: 240, gain: 0.55, vary: 0.2, dur: 0.6, echo: 0.2 }))], [a * D * 0.25, () => play('cycle', Object.assign(near(8, 35), { range: 70, gain: 0.35 }))], [h > 4.2 && h < 7.6 ? 0.7 : 0, () => play('cock', Object.assign(near(50, 120), { range: 190, gain: 0.8 }))], [here.old * day * 0.12, () => play(['goat0', 'goat1'], Object.assign(near(15, 45), { range: 90, gain: 0.5 }))]];
-    let t = 0; for (const q of W2) t += q[0]; let r = Math.random() * Math.max(t, 0.9); for (const q of W2) { r -= q[0]; if (r <= 0) { q[1](); break; } }
+    const W2 = [[T ? (puja ? 1.6 : 0.35) : puja && D > 0.3 ? 0.12 : 0, () => play(puja ? 'bells' : 'bell1', Object.assign(T ? { x: T.x, y: T.y } : near(60, 110), { range: 190, gain: T ? 1.1 : 0.8, vary: 0.03 }))], [day * 0.55, () => play(['crow0', 'crow1', 'crow2'], Object.assign(near(12, 60), { range: 130, gain: 0.55 }))], [one ? 0.5 : 0, () => play(VOX[one.sp], { x: one.x, y: one.y, z: one.z, range: 90, gain: 0.7, rate: vr(one) })], [night * 0.6 + 0.08, () => play(['dog0', 'dog1', 'dog2'], Object.assign(near(35, 95), { range: 170, gain: 0.75 }))], [a * D * 0.9 * cars, () => play(['horn0', 'horn1', 'horn2', 'horn3', 'hornm2'], Object.assign(near(60, 130), { range: 240, gain: 0.55, vary: 0.2, dur: 0.6, echo: 0.2 }))], [a * D * 0.25, () => play('cycle', Object.assign(near(8, 35), { range: 70, gain: 0.35 }))], [h > 4.2 && h < 7.6 ? 0.7 : 0, () => play('cock', Object.assign(near(50, 120), { range: 190, gain: 0.8 }))], [here.old * day * 0.12, () => play(['goat0', 'goat1'], Object.assign(near(15, 45), { range: 90, gain: 0.5 }))]];
+    let t = 0; for (const q of W2) t += q[0] *= low(130); let r = Math.random() * Math.max(t, 0.9); for (const q of W2) { r -= q[0]; if (r <= 0) { q[1](); break; } }
   };
   S.update = function (dt) {
     if (!ac || !amb) return; const c = G.R.cam, P = G.Player; if (dt > 0.0005) { const k = Math.min(1, dt * 8), nx = (c.x - lx) / dt, ny = (c.y - ly) / dt; if (Math.abs(nx) < 120 && Math.abs(ny) < 120) { lvx += (nx - lvx) * k; lvy += (ny - lvy) * k; } else lvx = lvy = 0; } lx = c.x; ly = c.y;
