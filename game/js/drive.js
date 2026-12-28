@@ -9,7 +9,7 @@
   };
   const OWN = {
     wagonr: { A: 4.4, so: 1.2 }, alto: { A: 4.3 }, baleno: { A: 5 }, city: { A: 5.5 }, scorpio: { A: 4.6, dr: 'r', so: 1.4 }, bolero: { A: 3.7, dr: 'r', so: 1.45 }, creta: { A: 5, so: 1.05 }, nexon: { A: 5 }, fortuner: { A: 4.8, dr: '4', so: 1.3 }, innova: { A: 4.5, dr: 'r' }, ertiga: { A: 4.3 }, thar: { A: 4.8 }, gypsy: { A: 4 }, omni: { A: 3.4 }, traveller: { A: 2.9 }, ambulance: { A: 3.8 }, police: { A: 6, dr: 'r', mu: 1.08, so: 1.1 }, raja: { A: 3.4, dr: 'r', so: 1.5, ng: 4 }, sport: { A: 8.6, dr: 'r', mu: 1.25, cg: 0.4, wf: 0.46, br: 10.5, so: 0.5, ng: 6 },
-    eauto: { A: 3.2, ng: 1 }, pulsar: { A: 6.6 }, bullet: { A: 5.6, wf: 0.46 }, scooter: { A: 4.4, ng: 1 }, cycle: { A: 1.8, br: 5, ng: 1 }, ebus: { A: 2.5, ng: 1 }, tanker: { A: 1.7 }, ace: { A: 2.9 },
+    eauto: { A: 3.2, ng: 1 }, pulsar: { A: 6.6 }, bullet: { A: 5.6, wf: 0.46 }, scooter: { A: 4.4, ng: 1 }, cycle: { A: 1.8, br: 5, ng: 1 }, ebus: { A: 2.5, ng: 1 }, citybus: { A: 2.2, lk: 0.7, ng: 5 }, tanker: { A: 1.7 }, ace: { A: 2.9 },
   };
   const BASE = { raja: 'sedan', sport: 'sedan', police: 'suv', ambulance: 'van', bullet: 'bike', scooter: 'bike', cycle: 'bike', tanker: 'truck' }, GEAR = { 1: [1.08], 4: [0.27, 0.47, 0.72, 1.08], 5: [0.21, 0.36, 0.54, 0.76, 1.08], 6: [0.13, 0.24, 0.39, 0.57, 0.79, 1.08] };
   for (const k in D) { const d = D[k], t = (d.T = Object.assign({}, CLS[d.cls] || CLS[k] || CLS[BASE[k]] || CLS.hatch, OWN[k])); t.g = GEAR[t.ng]; t.P = t.A * 0.3 * d.topM; t.lf = d.wb * (1 - t.wf); t.lr = d.wb * t.wf; t.k2 = ((d.l * d.l + d.w * d.w) / 12) * 1.15; t.big = d.m > 3 ? 1 : 0; }

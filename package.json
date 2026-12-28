@@ -20,6 +20,7 @@
     "web": "node tools/serve.mjs",
     "build": "node tools/build.mjs",
     "check": "node tools/check.mjs",
+    "buses": "node tools/buslines.mjs",
     "where": "node tools/where.mjs",
     "shot": "node tools/shot.mjs",
     "test": "node tools/test.mjs"

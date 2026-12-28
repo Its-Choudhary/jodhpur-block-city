@@ -16,6 +16,7 @@ void main(){vec2 c=floor(vU+1e-4);float h=fract(sin(dot(c,vec2(12.9898,78.233)))
     mdl: [HEAD + FOGV + LMF + `layout(location=0)in vec3 aP;layout(location=1)in vec4 aV;layout(location=2)in vec4 aN;layout(location=3)in vec4 aC;layout(location=4)in vec4 i0;layout(location=5)in vec4 i1;layout(location=6)in vec4 i2;layout(location=7)in vec4 i3;uniform vec3 uSun,uSunC,uAmb;uniform float uNight;out vec4 vC;
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 // people: 9/10 thigh right/left, 11/12 shin, 13/14 upper arm, 15/16 forearm, 17 head, 18 chest, 19 hips. i1.z = step phase, i1.w = how far they step, i2.w = pose: 1 aim, 2 sit, 3 punch, 4 hands up, 5 eat, 6 swing, 7 carry, 8 kneel and aim, 9 jump, 10 fly
+float hd=0.;
 void body(inout vec3 p,inout vec3 n,float k,vec3 pv){float s=1.,q=i2.w;if(q>90.){s=q-100.;q=0.;}
 float S=i1.z,A=i1.w,G=smoothstep(.76,.95,A),W=max(0.,A-.06)*1.07,d=mod(k,2.)>.5?1.:-1.,f=S+(d<0.?3.14159:0.),sf=sin(f),up=1.,ln=.05*W+.17*G;
 float h=W*(sf+.1*A),kn=W*(.16+(1.+.75*G)*max(0.,cos(f+.3))),sh=-A*sf*(.7+.15*G),el=.17+.45*A+G*.85,sw=.03,sp=0.;
@@ -31,16 +32,16 @@ else if(q>8.5&&q<9.5){h=d>0.?1.05:-.2;kn=d>0.?1.45:.8;sh=d>0.?-.55:.75;el=.8;up=
 else if(q>9.5){h=-.06+.07*sin(S*3.)*d;kn=.14;up=0.;ln=0.;if(d>0.){sh=2.95;el=0.;}else{sh=-.2;el=.1;}}
 if(k<12.5){float L=.4*s;vec3 r=p-pv;if(k>10.5){r.xz=rot(h-kn)*r.xz;n.xz=rot(h-kn)*n.xz;r+=vec3(sin(h)*L,0.,-cos(h)*L);pv.z+=L;}else{r.xz=rot(h)*r.xz;n.xz=rot(h)*n.xz;}r.y+=d*sp*clamp(r.x/L,0.,1.);p=pv+r;}
 else{if(k<16.5){float L=.29*s;vec3 r=p-pv;if(k>14.5){r.xz=rot(sh+el)*r.xz;n.xz=rot(sh+el)*n.xz;r+=vec3(sin(sh)*L,0.,-cos(sh)*L);pv.z+=L;}else{r.xz=rot(sh)*r.xz;n.xz=rot(sh)*n.xz;}mat2 y=rot(-d*sw);r.xy=y*r.xy;n.xy=y*n.xy;p=pv+r;}
-else if(k<17.5){vec3 r=p-pv;mat2 y=rot(i3.w);r.xy=y*r.xy;n.xy=y*n.xy;p=pv+r;}
+else if(k<17.5){vec3 r=p-pv;mat2 y=rot(hd);r.xy=y*r.xy;n.xy=y*n.xy;p=pv+r;}
 if(k<18.5){mat2 t=rot(.17*W*sin(S)*(k>16.5&&k<17.5?0.:1.)),l=rot(-ln);p.xy=t*p.xy;n.xy=t*n.xy;p.z-=.9*s;p.xz=l*p.xz;n.xz=l*n.xz;p.z+=.9*s;}}
 p.z-=up*s*(.82*(1.-cos(W*sin(S)))*(1.-.75*G)-.06*G*abs(sin(S)));p.y-=.025*W*cos(S)*up*s;}
-void main(){vec3 p=aP,n=aN.xyz;float k=aV.w;vec3 pv=aV.xyz/256.;if(i2.w>90.){p*=i2.w-100.;pv*=i2.w-100.;}
+void main(){vec3 p=aP,n=aN.xyz;float k=aV.w,hs=1.;vec3 pv=aV.xyz/256.;hd=i3.w;if(k>8.5){float q=floor((i3.w+2.)*.25);hd=i3.w-4.*q;if(q>0.)hs=.8+q*.01;}if(i2.w>90.){p*=i2.w-100.;pv*=i2.w-100.;}
 if(k>.5){vec3 r=p-pv;float a=0.;
 if(k<2.5){a=i1.z;r.xz=rot(-a)*r.xz;n.xz=rot(-a)*n.xz;if(k>1.5){r.xy=rot(i1.w)*r.xy;n.xy=rot(i1.w)*n.xy;}}
 else if(k<6.5){float sg=(k<3.5||k>5.5)?1.:-1.;a=sin(i1.z)*i1.w*sg;r.xz=rot(a)*r.xz;n.xz=rot(a)*n.xz;}
 else if(k<7.5){r.xy=rot(i3.w)*r.xy;n.xy=rot(i3.w)*n.xy;}
 else if(k<8.5){r.xy=rot(i1.w)*r.xy;n.xy=rot(i1.w)*n.xy;}
-if(k>8.5)body(p,n,k,pv);else p=pv+r;}
+if(k>8.5){body(p,n,k,pv);p*=hs;}else p=pv+r;}
 if(i2.w<-5.&&(k<.5||k>2.5&&k<8.5)){float f=floor(i3.w),z=(i3.w-f)/.99*.7-.3;mat2 a=rot(f/4000.-.3),b=rot(-10.-i2.w);p.z-=.42;p.yz=a*p.yz;n.yz=a*n.yz;p.xz=b*p.xz;n.xz=b*n.xz;p.z+=.42+z;}
 mat2 rr=rot(i1.y),rp=rot(i1.x),ry=rot(i0.w);p.yz=rr*p.yz;n.yz=rr*n.yz;p.xz=rp*p.xz;n.xz=rp*n.xz;p.xy=ry*p.xy;n.xy=ry*n.xy;
 vec3 w=p+i0.xyz;gl_Position=uVP*vec4(w,1);fogv(w);float t=aC.a*255.;vec3 c=t>250.?i2.rgb*aC.rgb:t>240.?i3.rgb*aC.rgb:aC.rgb;vec3 L=uAmb*(.74+.26*n.z)+uSunC*max(dot(n,uSun),0.)*1.05;if(uL.w>0.)L+=lm(w+vec3(n.xy*.7,0.));vC=vec4((t<20.)?c*max(vec3(.75),L):c*L,0);if(t>30.&&t<40.)vC=vec4(c*(L+uNight*1.6),uNight*.85);}`, HEAD + FOGF + `in vec4 vC;void main(){o=vec4(mix(vC.rgb,uFog,vF),vC.a*(1.-vF));}`],
@@ -92,7 +93,11 @@ if(d.z>.03){vec2 p=d.xy/d.z*11.+uT*.03;float n=cl(p)*.3+cl(p*.31+9.)*.42+cl(p*.1
   R.addModel = (name, mesh, cap = 32) => { const m = { n: mesh.ib.length, cap, cnt: 0, d: new Float32Array(cap * 16) }; m.vao = gl.createVertexArray(); gl.bindVertexArray(m.vao); const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, mesh.vb, gl.STATIC_DRAW); attr(0, 3, gl.FLOAT, false, 28, 0); attr(1, 4, gl.SHORT, false, 28, 12); attr(2, 4, gl.BYTE, true, 28, 20); attr(3, 4, gl.UNSIGNED_BYTE, true, 28, 24); const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.ib, gl.STATIC_DRAW); m.ibuf = gl.createBuffer(); instAttr(m); gl.bindVertexArray(null); models[name] = m; };
   function instAttr(m) { gl.bindBuffer(gl.ARRAY_BUFFER, m.ibuf); gl.bufferData(gl.ARRAY_BUFFER, m.d.byteLength, gl.DYNAMIC_DRAW); for (let i = 0; i < 4; i++) attr(4 + i, 4, gl.FLOAT, false, 64, i * 16, 1); }
   // queue one instance for this frame: position, yaw, pitch, roll, anim phase, amplitude/steer, colours (0..1), pose, head turn
-  R.inst = (name, x, y, z, yaw, pitch, roll, ph, amp, c1, pose, c2, head) => { const m = models[name]; if (!m) return; if (m.cnt >= m.cap) { m.cap *= 2; const o = m.d; m.d = new Float32Array(m.cap * 16); m.d.set(o); gl.bindVertexArray(m.vao); instAttr(m); gl.bindVertexArray(null); } const k = m.cnt++ * 16, d = m.d; d[k] = x - cam.x; d[k + 1] = y - cam.y; d[k + 2] = z - cam.z; d[k + 3] = yaw; d[k + 4] = pitch; d[k + 5] = roll; d[k + 6] = ph; d[k + 7] = amp; d[k + 8] = c1[0]; d[k + 9] = c1[1]; d[k + 10] = c1[2]; d[k + 11] = pose || 0; d[k + 12] = c2[0]; d[k + 13] = c2[1]; d[k + 14] = c2[2]; d[k + 15] = head || 0; };
+  // How tall people are. The figures are drawn 1.78 m high; [lowest, highest] scale gives the real sizes: men about 1.58 to 1.75 m, women 1.46 to 1.63 m, police and guards 1.70 to 1.80 m, the hero 1.70 m.
+  // The size follows from the colours of the clothes, so that one person always stays the same.
+  const TALL = { man: [0.89, 0.985], turban: [0.89, 0.985], woman: [0.83, 0.92], cop: [0.96, 0.96], commando: [0.97, 0.97], guard: [0.96, 0.96], hero: [0.945, 0.945] };
+  R.tall = (name, c1, c2) => { const t = TALL[name]; if (!t) return 1; const a = (c1[0] * 7.13 + c1[1] * 3.71 + c1[2] * 5.77 + 0.31) * 37.3, b = (c2[0] * 2.39 + c2[1] * 6.17 + c2[2] * 8.11 + 0.17) * 41.9; return Math.round((t[0] + ((t[1] - t[0]) * (a - Math.floor(a) + b - Math.floor(b))) / 2) * 100) / 100; };
+  R.inst = (name, x, y, z, yaw, pitch, roll, ph, amp, c1, pose, c2, head) => { const m = models[name]; if (!m) return; if (TALL[name] && !(pose > 90)) { const s = R.tall(name, c1, c2); head = (head || 0) + 4 * Math.round((s - 0.8) * 100); if (pose === 2) z += 0.87 * (1 - s); /* sitting: the seat stays where it is */ } if (m.cnt >= m.cap) { m.cap *= 2; const o = m.d; m.d = new Float32Array(m.cap * 16); m.d.set(o); gl.bindVertexArray(m.vao); instAttr(m); gl.bindVertexArray(null); } const k = m.cnt++ * 16, d = m.d; d[k] = x - cam.x; d[k + 1] = y - cam.y; d[k + 2] = z - cam.z; d[k + 3] = yaw; d[k + 4] = pitch; d[k + 5] = roll; d[k + 6] = ph; d[k + 7] = amp; d[k + 8] = c1[0]; d[k + 9] = c1[1]; d[k + 10] = c1[2]; d[k + 11] = pose || 0; d[k + 12] = c2[0]; d[k + 13] = c2[1]; d[k + 14] = c2[2]; d[k + 15] = head || 0; };
   // ---------- sprites ----------
   const S0 = { cnt: 0, d: new Float32Array(12 * 600) }, S1 = { cnt: 0, d: new Float32Array(12 * 1400) }, S2 = { cnt: 0, d: new Float32Array(12 * 6000) }; // S2: lights of the traffic far away
   function sprInit() { const q = gl.createBuffer(); for (const s of [S0, S1, S2]) { s.vao = gl.createVertexArray(); gl.bindVertexArray(s.vao); gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5]), gl.STATIC_DRAW); attr(0, 2, gl.FLOAT, false, 8, 0); s.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, s.buf); gl.bufferData(gl.ARRAY_BUFFER, s.d.byteLength, gl.DYNAMIC_DRAW); for (let i = 0; i < 3; i++) attr(1 + i, 4, gl.FLOAT, false, 48, i * 16, 1); } gl.bindVertexArray(null); }
@@ -123,7 +128,7 @@ if(d.z>.03){vec2 p=d.xy/d.z*11.+uT*.03;float n=cl(p)*.3+cl(p*.31+9.)*.42+cl(p*.1
     let u, C = R.cut, near = 0; const SC = [1 / 64, 1 / 32, 1 / 8], bldU = (n) => { u = use(n); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, R.texArr); gl.uniform1i(u.uT, 0); };
     const lmD = () => { for (const l of R.lm) { if (!l.g.vao) continue; const d = Math.hypot(l.x - cam.x, l.y - cam.y); if (d > (l.max || 1e9) || (l.min && d < l.min) || (C && (d < l.r + 14) !== (near === 1)) || !R.visSphere(l.x, l.y, l.z, l.r)) continue; gl.uniform1f(u.uS, 1 / l.sc); gl.uniform3f(u.uO, l.ox - cam.x, l.oy - cam.y, l.oz - cam.z); if (l.fl === undefined) l.fl = (!l.inn && R.fx && R.fx.flood(l.id)) || Z3; gl.uniform3fv(u.uFl, l.fl); gl.bindVertexArray(l.g.vao); el(l.g, 0, l.g.n); } gl.uniform3fv(u.uFl, Z3); };
     for (near = C ? 1 : 0; near >= 0; near--) { bldU(near ? 'cut' : 'bld'); if (near) gl.uniform3f(u.uCut, C[0] - cam.x, C[1] - cam.y, C[2] - cam.z); lmD(); for (let l = 0; l < (near ? 1 : 3); l++) { gl.uniform1f(u.uS, SC[l]); for (const t of list[l]) if (t.b.vao && (l < 2 || R.q.city2 !== 0) && !(C && l === 0 && (t.dist < 12) !== (near === 1))) { gl.uniform3f(u.uO, t.x * SZ[l] - cam.x, t.y * SZ[l] - cam.y, 250 - cam.z); gl.bindVertexArray(t.b.vao); l ? ranges(t.b, t.brng, t.mask) : el(t.b, 0, t.b.n); } } }
-    if (G.Signs) { const q = G.Signs.draw(use); if (q) { st.draws++; st.tris += q * 2; } }
+    if (G.Signs) { const q = G.Signs.draw(use); if (q) { st.draws++; st.tris += q * 2; } } if (G.BusDraw && G.BusDraw.draw(use)) st.draws++;
     // instanced models
     u = use('mdl'); for (const k in models) { const m = models[k]; if (!m.cnt) continue; gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, m.ibuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.d, 0, m.cnt * 16); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0, m.cnt); st.draws++; st.tris += (m.n / 3) * m.cnt; m.last = m.cnt; m.cnt = 0; }
     // ground

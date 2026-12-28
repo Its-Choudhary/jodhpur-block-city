@@ -12,6 +12,10 @@ Plain JavaScript and WebGL 2. The folder `game/` is a normal website: any web se
 | Hand-made places | `landmarks.js` (the kit), `places.js`, `fort.js`, `famous.js`, ... and `areas/` for contributors |
 | Drawing | `render.js`, `glow.js` (light at night), `signs.js`, `textures.js` (all textures are drawn by code) |
 | Cars and traffic | `cars.js`, `veh.js`, `drive.js`, `cab.js`, `nav.js`, `flow.js`, `traffic.js`, `far.js` |
+| City buses: the two models inside and outside, signs and doors | `buses.js`, `busdraw.js` |
+| City buses: lines and stops (made by `npm run buses` from `tools/buslines.mjs`) | `busdata.js` |
+| City buses: timetable, stops, passengers; riding along | `busline.js`, `busride.js` |
+| Taxi and bus driver jobs | `jobs.js` |
 | People, missions | `life.js`, `missions.js` |
 | Police: stars, witnesses, searching, cars, road blocks | `police.js` |
 | Police: officers on foot (eyes, cover, arrests) | `cops.js` |
