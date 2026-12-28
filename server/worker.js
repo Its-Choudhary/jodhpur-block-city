@@ -1,0 +1,25 @@
+// The game server on Cloudflare. All players of the city meet in one Durable Object ("City"), 60 at most.
+import { DurableObject } from 'cloudflare:workers';
+import { Room, MAX, TICK } from './room.js';
+
+export class City extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); this.room = new Room(Date.now, +env.PER_IP || undefined); this.timer = null; }
+  async fetch(req) {
+    const u = new URL(req.url), head = { 'access-control-allow-origin': '*', 'cache-control': 'no-store' };
+    if (u.pathname !== '/ws') return Response.json({ online: this.room.count, max: MAX }, { headers: head });
+    const [mine, theirs] = Object.values(new WebSocketPair()); mine.accept(); mine.binaryType = 'arraybuffer';
+    const c = this.room.open(mine, req.headers.get('cf-connecting-ip') || '');
+    if (c) { mine.addEventListener('message', (e) => this.room.hear(c, e.data)); const bye = () => { this.room.gone(c); this.rest(); }; mine.addEventListener('close', bye); mine.addEventListener('error', bye); if (!this.timer) this.timer = setInterval(() => { this.room.tick(); this.rest(); }, TICK); }
+    return new Response(null, { status: 101, webSocket: theirs });
+  }
+  // nobody there: stop the clock, so an empty city costs nothing
+  rest() { if (!this.room.all.size && this.timer) { clearInterval(this.timer); this.timer = null; } }
+}
+
+export default {
+  async fetch(req, env) {
+    const u = new URL(req.url); if (u.pathname !== '/ws' && u.pathname !== '/') return new Response('not found', { status: 404 });
+    if (u.pathname === '/ws' && (req.headers.get('upgrade') || '').toLowerCase() !== 'websocket') return new Response('This address is for the game.', { status: 426 });
+    return env.CITY.get(env.CITY.idFromName('jodhpur'), { locationHint: 'apac' }).fetch(req);
+  },
+};

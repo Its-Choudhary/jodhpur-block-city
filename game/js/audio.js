@@ -123,7 +123,7 @@
   // the street recording has vehicles rushing past in it, which sounds wrong on an empty road: keep only its quiet part, joined softly into a loop
   const calm = (n, t0, t1) => { const b = B[n]; if (!b || b.duration < t1) return; const r = b.sampleRate, a = Math.floor(t0 * r), L = Math.floor((t1 - t0) * r), F = Math.floor(0.6 * r), o = ac.createBuffer(1, L - F, r), s = b.getChannelData(0), d = o.getChannelData(0); for (let i = 0; i < L - F; i++) { const k = i < F ? i / F : 1; d[i] = (s[a + i] * Math.sqrt(k) + (i < F ? s[a + L - F + i] * Math.sqrt(1 - k) : 0)) * 2.2; } B[n] = o; M[n] = Object.assign({}, M[n], { l: [0, (L - F) / r] }); };
   // how much real traffic moves around the listener: 0 none, 1 a busy road
-  let cars = 0; const flow = () => { let n = 0; const c = G.R.cam; for (const v of G.Veh.list) { if (v.isPlayer || v.dead || !v.driver || Math.abs(v.fwd || 0) < 1.5) continue; const d = Math.hypot(v.x - c.x, v.y - c.y, rise(v.x, v.y, v.z)); if (d < 160) n += (1 - d / 160) ** 2; } return clamp(n / 3.5, 0, 1); };
+  const every = () => (G.Net.cars.length ? G.Veh.list.concat(G.Net.cars) : G.Veh.list); let cars = 0; const flow = () => { let n = 0; const c = G.R.cam; for (const v of every()) { if (v.isPlayer || v.dead || !v.driver || Math.abs(v.fwd || 0) < 1.5) continue; const d = Math.hypot(v.x - c.x, v.y - c.y, rise(v.x, v.y, v.z)); if (d < 160) n += (1 - d / 160) ** 2; } return clamp(n / 3.5, 0, 1); };
   function start() { // once the recordings are in
     const n = G.q && G.q.audioV ? G.q.audioV : 6; for (let i = 0; i < n; i++) { const e = voice(); e.pan.connect(world); S.voices.push(e); }
     road = srcLoop('road', filt('lowpass', 3000, 0.4, own)); air = srcLoop('wind', filt('highpass', 260, 0.4, own)); sk1 = srcLoop('skid', own); sk2 = srcLoop('skid2', own);
@@ -134,7 +134,7 @@
   const kindOf = (v) => { const k = v.rail ? 'train' : v.d.snd || 'car'; return ENG[k] ? k : ''; };
   function engines(dt) {
     const c = G.R.cam, P = G.Player; engT -= dt;
-    if (engT <= 0) { engT = 0.3; const near = []; for (const v of G.Veh.list) { if ((v.dead && !v.fire) || (!v.driver && !v.isPlayer && !(v.fire > 0))) continue; const kind = kindOf(v); if (!kind) continue; const d2 = (v.x - c.x) ** 2 + (v.y - c.y) ** 2 + rise(v.x, v.y, v.z) ** 2; if (d2 < 150 * 150) near.push([v.isPlayer ? -1 : d2, v]); }
+    if (engT <= 0) { engT = 0.3; const near = []; for (const v of every()) { if ((v.dead && !v.fire) || (!v.driver && !v.isPlayer && !(v.fire > 0))) continue; const kind = kindOf(v); if (!kind) continue; const d2 = (v.x - c.x) ** 2 + (v.y - c.y) ** 2 + rise(v.x, v.y, v.z) ** 2; if (d2 < 150 * 150) near.push([v.isPlayer ? -1 : d2, v]); }
       near.sort((a, b) => a[0] - b[0]); const ch = near.slice(0, S.voices.length).map((e) => e[1]); for (const e of S.voices) if (e.v && !ch.includes(e.v)) e.v = null; for (const v of ch) if (!S.voices.some((e) => e.v === v)) { const e = S.voices.find((x) => !x.v); if (e) { e.v = v; e.fade = 0; fit(e, kindOf(v)); } } }
     for (const e of S.voices) {
       const v = e.v; if (!v) { set(e.g.gain, 0, 0.08); continue; } const d = v.d, me = v.isPlayer, E = ENG[e.kind] || ENG.car, sp = Math.abs(v.fwd || 0); e.fade = Math.min(1, e.fade + dt * 4);
@@ -157,7 +157,7 @@
   // ---------------- sirens: the two nearest ----------------
   let sirT = 0;
   function sirens(dt) {
-    sirT -= dt; if (sirT <= 0) { sirT = 0.25; const a = []; for (const v of G.Veh.list) if (v.siren && !v.dead && !v.quiet) a.push([(v.x - lx) ** 2 + (v.y - ly) ** 2, v]); a.sort((p, q) => p[0] - q[0]); const ch = a.slice(0, 2).map((q) => q[1]); for (const e of sir) if (!ch.includes(e.v)) e.v = null; for (const v of ch) if (!sir.some((e) => e.v === v)) { const e = sir.find((q) => !q.v); if (e) e.v = v; } }
+    sirT -= dt; if (sirT <= 0) { sirT = 0.25; const a = []; for (const v of every()) if (v.siren && !v.dead && !v.quiet) a.push([(v.x - lx) ** 2 + (v.y - ly) ** 2, v]); a.sort((p, q) => p[0] - q[0]); const ch = a.slice(0, 2).map((q) => q[1]); for (const e of sir) if (!ch.includes(e.v)) e.v = null; for (const v of ch) if (!sir.some((e) => e.v === v)) { const e = sir.find((q) => !q.v); if (e) e.v = v; } }
     for (const e of sir) { const v = e.v; if (!v) { set(e.g.gain, 0, 0.12); if (e.q && e.g.gain.value < 0.002) { e.q.s.stop(); e.q = null; e.k = ''; } continue; } const k = v.id === 'ambulance' ? 'yelp' : 'wail'; if (e.k !== k) { if (e.q) e.q.s.stop(); e.q = srcLoop(k, e.lp); e.q.g.gain.value = 1; e.k = k; }
       const s = spatial(v.x, v.y, 420, v.z); set(e.g.gain, 0.42 * (v.isPlayer ? 0.8 : s.g ** 0.8), 0.08); set(e.pan.pan, v.isPlayer ? 0 : s.p, 0.1); set(e.lp.frequency, dull(s.d * 0.7), 0.1); set(e.q.s.playbackRate, (0.96 + hs(v) * 0.08) * doppler(v), 0.05); }
   }

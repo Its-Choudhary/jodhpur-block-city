@@ -115,6 +115,7 @@ The box shows:
 | `npm run go -- LAT LON` | the same, right at a place | seconds |
 | `npm run web` | the browser version, http://localhost:8080 | seconds |
 | `npm run web -- lan` | also for a phone in the same Wi-Fi; it prints the address | seconds |
+| `npm run online` | the game with its own small online server, to test playing together (add `-- lan` for others in the same Wi-Fi) | seconds |
 | `npm run where -- LAT LON` or `-- "name"` | what is at this place: roads, houses, coordinates, links | seconds |
 | `npm run build -- quick` | after a change, while you work | 20 s |
 | `npm run build` | the complete build, before you send | 1-3 min |

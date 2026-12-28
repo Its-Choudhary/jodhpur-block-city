@@ -67,7 +67,7 @@
     if (H.route) route(x, 5 / z); x.setTransform(D, 0, 0, D, 0, 0);
     const put = (wx, wy, col, q, far, t) => { const dx = (wx - G.cx) * z, dy = (wy - G.cy) * z; let X = dx * c - dy * s, Y = dx * s + dy * c; const m = Math.max(Math.abs(X), Math.abs(Y)); if (m > 85) { if (!far) return; X *= 85 / m; Y *= 85 / m; } icon(x, 95 + X, 95 + Y, col, q, t); };
     for (const q of H.places) put(q.x, q.y, '#ffd36b', 6, 0, '★'); if (G.Police.level) police(x, z, c, s, D); if (G.Police.rep && G.Police.rep.who) put(G.Police.rep.who.x, G.Police.rep.who.y, '#ff6a4a', 6.5, 0, '☎'); if (G.Police.level) { if (G.Heli.on) put(G.Heli.on.x, G.Heli.on.y, ((G.R.env.time * 4) | 0) % 2 ? '#e8402a' : '#4f7fe8', 7, 1, 'H'); for (const v of G.Veh.list) if (v.cop && v.driver && !v.isPlayer) put(v.x, v.y, ((G.R.env.time * 4) | 0) % 2 ? '#e8402a' : '#4f7fe8', 3.5); for (const q of G.Life.list) if (q.team === 'cop' && q.st !== 'dead') put(q.x, q.y, '#4f7fe8', 2.5); }
-    for (const b of H.blips()) put(b.x, b.y, b.c, b.t ? 6.5 : (b.s || 5) - 0.5, b.far, b.t); arrow(x, 95, 95, (p.veh ? p.veh.a : p.a) - ya - Math.PI / 2, 0.85);
+    for (const b of H.blips()) put(b.x, b.y, b.c, b.t ? 6.5 : (b.s || 5) - 0.5, b.far, b.t); G.Net.small(x, (a, b) => { const e = (a - G.cx) * z, f = (b - G.cy) * z; return [95 + e * c - f * s, 95 + e * s + f * c]; }, icon); arrow(x, 95, 95, (p.veh ? p.veh.a : p.a) - ya - Math.PI / 2, 0.85);
     const nx = 95 + s * 82, ny = 95 - c * 82; x.beginPath(); x.arc(nx, ny, 9, 0, 6.3); x.fillStyle = '#131c38'; x.fill(); x.fillStyle = '#fff6e2'; x.font = '15px Px'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('N', nx, ny + 0.5);
   };
 
@@ -112,7 +112,7 @@
       if (H.route) { x.save(); const [a, b] = P(0, 0); x.translate(a, b); x.scale(z, z); route(x, Math.max(5, Math.min(9, 7 * z)) / z); x.restore(); } x.restore();
       if (!lay || (moving ? Math.abs(Math.log(z / lay.z)) > 0.3 : lay.z !== z) || Math.abs(cx - lay.cx) * z > lay.mx * 0.9 || Math.abs(cy - lay.cy) * z > lay.my * 0.9) lay = arrange();
       x.lineJoin = 'round'; x.textAlign = 'center'; x.textBaseline = 'middle'; for (const o of lay.txt) { const [a, b] = P(o[0], o[1]), X = a + o[2], Y = b + o[3]; if (X < -200 || Y < -60 || X > vw + 200 || Y > vh + 60) continue; x.save(); x.translate(X, Y); if (o[7]) x.rotate(o[7]); x.font = o[5]; x.lineWidth = 4; x.strokeStyle = '#fff8e8'; x.strokeText(o[4], 0, 0); x.fillStyle = o[6]; x.fillText(o[4], 0, 0); x.restore(); }
-      hits = []; for (const o of lay.ic) { const [a, b] = P(o[0], o[1]); if (a < -20 || b < -20 || a > vw + 20 || b > vh + 20) continue; icon(x, a, b, o[2], o[3], o[4]); hits.push([a, b, o]); } { const [a, b] = P(G.cx, G.cy); arrow(x, a, b, G.Player.veh ? G.Player.veh.a : G.Player.a, 1.15); }
+      hits = []; for (const o of lay.ic) { const [a, b] = P(o[0], o[1]); if (a < -20 || b < -20 || a > vw + 20 || b > vh + 20) continue; icon(x, a, b, o[2], o[3], o[4]); hits.push([a, b, o]); } G.Net.big(x, P, vw, vh, icon, hits); { const [a, b] = P(G.cx, G.cy); arrow(x, a, b, G.Player.veh ? G.Player.veh.a : G.Player.a, 1.15); }
       const u = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find((v) => v * z > 70) || 5000, tx = u < 1000 ? u + ' m' : u / 1000 + ' km'; if (bar.textContent !== tx) bar.textContent = tx; bar.style.width = Math.round(u * z) + 'px';
     }
     const goal = (nz, X, Y) => { tz = clamp(nz, zmin, zmax); fx = X; fy = Y; ask(); }, pts = new Map(); let mv = 0, dr = false;
@@ -123,6 +123,6 @@
     c.onpointercancel = (e) => { pts.delete(e.pointerId); };
     c.onpointerup = (e) => { const was = pts.has(e.pointerId); pts.delete(e.pointerId); if (!was || pts.size || !dr) return; dr = false; if (mv > (e.pointerType === 'touch' ? 14 : 5)) return; const X = e.clientX, Y = e.clientY, wx = cx + (X - vw / 2) / z, wy = cy + (Y - vh / 2) / z; if (H.way && Math.hypot(H.way.x - wx, H.way.y - wy) < 14 / z) { H.setWay(null); inf.style.display = 'none'; } else { let t = { x: wx, y: wy }, bd = 17; for (const [a, b, o] of hits) { const d = Math.hypot(a - X, b - Y); if (d < bd) { bd = d; t = { x: o[0], y: o[1], n: o[5] }; } } H.way = t; H.route = G.Nav.routePoints(G.cx, G.cy, t.x, t.y); inf.style.display = ''; inf.innerHTML = `${t.n || (W.districtAt(t.x, t.y) || { n: 'Marked point' }).n}<br>${H.route ? (H.route.len / 1000).toFixed(1) + ' km by road' : 'No road found close to it'}`; } lay = null; ask(); };
     c.onwheel = (e) => { e.preventDefault(); const d = clamp(e.deltaY * (e.deltaMode ? 30 : 1), -120, 120); goal(tz * Math.exp(-d * (e.ctrlKey ? 0.012 : 0.0026)), e.clientX, e.clientY); };
-    M.view = (a, b, q) => { cx = a; cy = b; z = tz = q; lay = null; ask(); }; M.busy = () => asked; addEventListener('resize', fit); addEventListener('keydown', keys); fit();
+    M.view = (a, b, q) => { cx = a; cy = b; z = tz = q; lay = null; ask(); }; M.busy = () => asked; M.redraw = ask; addEventListener('resize', fit); addEventListener('keydown', keys); fit();
   };
 })();
