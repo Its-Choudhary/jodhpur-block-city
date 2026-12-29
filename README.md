@@ -103,7 +103,7 @@ Simple steps, for you and for your AI.
 - Health comes back by itself after a few seconds, on foot and in a car. Food and the first aid boxes at 80 hospitals work faster.
 - Cars, buses, autos, bikes, traffic that changes with the time of day, police that search, chase and set road blocks, ten story missions, races, day and night.
 - Real city bus lines: 2 electric and 12 city bus lines with 81 stops. Get on, walk through the bus, sit down, enjoy the view or skip to your stop. Or work as a bus driver or taxi driver.
-- Play online: up to 60 people in one city. You see the others in the streets and on the map with their names, and can go straight to a friend. Traffic, people, police, buses, signals and the time of day are the same for everybody; missions and money are your own. No chat, no account, nothing is saved.
+- Play online: up to 60 people in one city. You see the others in the streets and on the map with their names, and can go straight to a friend. Traffic, people, police, buses, signals and the time of day are the same for everybody; missions and money are your own. You can sit as a passenger in a vehicle that another player drives: stand next to it and press F (GET IN on a phone), E changes the seat. No chat, no account, nothing is saved.
 - Made for weak computers: plain JavaScript and WebGL 2, no game engine. There is a "Very low" graphics setting for old laptops and phones.
 
 ## Controls

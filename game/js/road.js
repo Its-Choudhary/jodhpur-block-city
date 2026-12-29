@@ -133,7 +133,7 @@
     }
     for (const p of G.Life.list) { if (p.st === 'dead') continue; const dx = p.x - x, dy = p.y - y; if (dx > look || dx < -look || dy > look || dy < -look || Math.abs(p.z - v.z) > 2.5) continue; if (dx * cx + dy * sx < 0) continue; if (!onLine(q, i0, i1, iv, p.x, p.y) || Math.abs(pL) > 6) continue; put(pS, pL, p.r + 0.1, 0, pS, (p.sp ? 4 : 3) + 16, p); }
     const pl = G.Player; if (!pl.veh && !pl.dead && !pl.ride && Math.abs(pl.x - x) < look && Math.abs(pl.y - y) < look && Math.abs(pl.z - v.z) < 2.5 && onLine(q, i0, i1, iv, pl.x, pl.y)) put(pS, pL, 0.45, 0, pS, 18, pl);
-    if (G.Net && G.Net.st === 'in') for (const o of G.Net.all.values()) if (o.x !== undefined && !o.inCar && !(o.f & 24) && Math.abs(o.x - x) < look && Math.abs(o.y - y) < look && Math.abs(o.z - v.z) < 2.5 && onLine(q, i0, i1, iv, o.x, o.y)) put(pS, pL, 0.45, 0, pS, 18, o); // other players on foot
+    if (G.Net && G.Net.st === 'in') for (const o of G.Net.all.values()) if (o.x !== undefined && !o.inCar && !(o.f & 56) && Math.abs(o.x - x) < look && Math.abs(o.y - y) < look && Math.abs(o.z - v.z) < 2.5 && onLine(q, i0, i1, iv, o.x, o.y)) put(pS, pL, 0.45, 0, pS, 18, o); // other players on foot
     // the best place across the road
     if ((ai.t & 7) < 4 && !ai.back) side(v, ai, q, iv, hw, hl, v0);
     // the first thing in the way
