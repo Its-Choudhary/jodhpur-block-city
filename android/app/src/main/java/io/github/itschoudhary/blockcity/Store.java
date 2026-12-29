@@ -77,6 +77,12 @@ final class Store {
     private boolean have(String name, Item q) { return isInside(name, q) || new File(dir, q.sha).length() == q.size && q.size > 0; }
     private boolean complete(Version v) { for (Map.Entry<String, Item> e : v.files.entrySet()) if (!have(e.getKey(), e.getValue())) return false; return true; }
 
+    private static boolean same(Version a, Version b) {
+        if (a.files.size() != b.files.size()) return false;
+        for (Map.Entry<String, Item> e : a.files.entrySet()) { Item q = b.files.get(e.getKey()); if (q == null || !q.sha.equals(e.getValue().sha)) return false; }
+        return true;
+    }
+
     /** Opens a file of the game; size[0] gets its length. Null: there is no such file. */
     synchronized InputStream open(String name, long[] size) throws IOException {
         if (name.equals("index.html") && next != null) { now = next; next = null; }
@@ -100,6 +106,7 @@ final class Store {
             Version v = parse(new String(get(site + "files.json?t=" + System.currentTimeMillis() / 60000, 4 << 20), StandardCharsets.UTF_8));
             if (v.app > BuildConfig.VERSION_CODE) return 2;
             if (v.t <= now.t || v.t == prefs.getLong("skip", 0)) return 0;
+            if (same(v, now)) { Log.i(MainActivity.TAG, "no update: the files are the same"); return 0; }
             long sum = 0;
             for (Map.Entry<String, Item> e : v.files.entrySet()) if (!have(e.getKey(), e.getValue())) sum += e.getValue().size;
             ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
