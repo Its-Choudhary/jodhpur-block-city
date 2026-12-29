@@ -184,7 +184,7 @@ public class MainActivity extends Activity {
         int l = 0, r = 0, t = 0, b = 0;
         if (Build.VERSION.SDK_INT >= 28) { DisplayCutout c = i.getDisplayCutout(); if (c != null) { l = c.getSafeInsetLeft(); r = c.getSafeInsetRight(); t = c.getSafeInsetTop(); b = c.getSafeInsetBottom(); } }
         float d = getResources().getDisplayMetrics().density;
-        String s = String.format(Locale.ROOT, "(function(s){s.setProperty('--il','%.0fpx');s.setProperty('--ir','%.0fpx');s.setProperty('--it','%.0fpx');s.setProperty('--ib','%.0fpx')})(document.documentElement.style)", l / d, r / d, t / d, b / d);
+        String s = String.format(Locale.ROOT, "(function(d){if(!d)return;var s=d.style;s.setProperty('--il','%.0fpx');s.setProperty('--ir','%.0fpx');s.setProperty('--it','%.0fpx');s.setProperty('--ib','%.0fpx')})(document.documentElement)", l / d, r / d, t / d, b / d);
         if (s.equals(edges) || web == null) return;
         edges = s;
         js(s);
