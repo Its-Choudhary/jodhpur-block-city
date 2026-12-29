@@ -43,7 +43,7 @@
     step: () => {
       const r = p.ride, q = r.q; p.v = 0; p.amp = 0; p.pose = 0; if (N.st !== 'in' || N.all.get(q.i) !== q) return off('The driver went offline'); if (q.f & 8 || r.v.dead) return off('The ride is over'); if (!q.inCar || q.car !== r.v) return off(`${q.n} got out`);
       const o = who(q.i, r.seat) === 1 ? [...N.all.values()].find((e) => e.host === q.i && e.seat === r.seat) : 0; if (o && o.i < N.id && !next()) return off('No free seat'); // two at once: the lower number keeps the seat
-      if (In.hit('enter') && !G.cine) { if (Math.abs(r.v.fwd) > 9) H.toast('Too fast to get out'); else return off(); } else if (In.hit('jump') && !next()) H.toast('No other free seat');
+      if (In.hit('enter') && !G.cine) { return off(); } else if (In.hit('jump') && !next()) H.toast('No other free seat');
     },
     late: () => { const r = p.ride, v = r.v; p.x = v.x; p.y = v.y; p.z = v.z; p.yaw += G.angDiff(r.fa, v.a); r.fa = v.a; p.a = v.a; },
     cam: (dt) => { const r = p.ride, v = r.v, e = X.seats(v)[r.seat].e, q = C.at(v, e[0], e[1], e[2]), c = R.cam, o = p.yaw - v.a + (In.held('look') && !G.cine ? Math.PI : 0); c.x = q[0]; c.y = q[1]; c.z = q[2]; c.yaw = v.a + o; c.pitch = p.cp + (v.pitch + (v.bp || 0) * 0.5) * Math.cos(o); c.roll = v.d.two ? 0 : (v.roll + (v.br || 0) * 0.5) * 0.4 * Math.cos(o); R.near = 0.08; c.fov += (1.18 - c.fov) * Math.min(1, dt * 8); },

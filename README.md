@@ -102,7 +102,7 @@ Simple steps, for you and for your AI.
 - Shops you walk into: sweets, samosa, dhabas where you sit down and eat, medical stores, clothes, weapons. *Esc → Shops* shows the way to the nearest.
 - Health comes back by itself after a few seconds, on foot and in a car. Food and the first aid boxes at 80 hospitals work faster.
 - Cars, buses, autos, bikes, traffic that changes with the time of day, police that search, chase and set road blocks, ten story missions, races, day and night.
-- Real city bus lines: 2 electric and 12 city bus lines with 81 stops. Get on, walk through the bus, sit down, enjoy the view or skip to your stop. Or work as a bus driver or taxi driver.
+- Real city bus lines: the 5 electric lines of the official live map and 12 city bus lines. Get on, walk through the bus, sit down, enjoy the view, get off anywhere you like or skip to your stop. Or work as a bus driver or taxi driver.
 - Play online: up to 60 people in one city. You see the others in the streets and on the map with their names, and can go straight to a friend. Traffic, people, police, buses, signals and the time of day are the same for everybody; missions and money are your own. You can sit as a passenger in a vehicle that another player drives: stand next to it and press F (GET IN on a phone), E changes the seat. No chat, no account, nothing is saved.
 - Made for weak computers: plain JavaScript and WebGL 2, no game engine. There is a "Very low" graphics setting for old laptops and phones.
 
@@ -110,7 +110,7 @@ Simple steps, for you and for your AI.
 
 **Phone or tablet:** hold it sideways. Left thumb walks or steers, right side of the screen looks around, buttons do the rest. Tap the small map for the big one. The back button of the phone goes one step back in the menus.
 
-**Laptop:** `W A S D` walk and drive, mouse looks, `F` gets in and out of a car, `E` talks, buys and reads, `1` to `7` or the wheel changes the weapon, `Space` jumps or pulls the handbrake, `Shift` runs, `Z` puts your hands up when the police are after you, `M` map, `V` camera, `T` fly, `B` binoculars, `X` full screen, `Esc` pause. In a bus: `E` sit or stand, `F` bell or get off, `G` skip the trip. The full list is under *Controls* in the game.
+**Laptop:** `W A S D` walk and drive, mouse looks, `F` gets in and out of a car, `E` talks, buys and reads, `1` to `7` or the wheel changes the weapon, `Space` jumps or pulls the handbrake, `Shift` runs, `Z` puts your hands up when the police are after you, `M` map, `V` camera, `T` fly, `B` binoculars, `X` full screen, `Esc` pause. In a bus: `E` sit or stand, `F` get off (anywhere), `G` skip the trip. The full list is under *Controls* in the game.
 
 **Full screen:** press the orange button at the top right, or `X` on a laptop. The game then covers everything, without the browser bar. An iPhone does not allow this for web pages: tap *Share → Add to Home Screen* and open the game from there.
 
