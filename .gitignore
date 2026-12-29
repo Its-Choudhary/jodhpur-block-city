@@ -23,3 +23,10 @@ node_modules/
 !/tools/src/nodes2.json
 !/tools/src/polys.json
 !/tools/src/overture-places.json
+# the Android app: made by tools/app-files.mjs and by the build
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/app/src/main/assets/
+/android/app/src/main/res/drawable/icon.png
+*.apk

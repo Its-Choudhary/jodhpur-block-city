@@ -1,0 +1,61 @@
+# Builds the Android app from the game and tries it on an Android emulator. The app gets later changes of the game by itself,
+# so this only runs when the app has changed. The finished file is signed on the owner's computer (tools/sign-apk.mjs), no key lies here.
+name: Build the Android app
+on:
+  push: { branches: [main, android-app], paths: ["android/**", "tools/app-files.mjs", ".github/workflows/android.yml"] }
+  workflow_dispatch:
+    inputs: { url: { description: "Try the app of this release tag instead (for example app-1)", required: false } }
+permissions: { contents: read }
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "9.6.0" }
+      - run: node tools/build.mjs && node tools/site.mjs site && node tools/app-files.mjs site
+      - run: gradle -p android assembleRelease assembleDebug --stacktrace
+      - run: |
+          mkdir out; cp android/app/build/outputs/apk/release/app-release-unsigned.apk out/unsigned.apk; cp android/app/build/outputs/apk/debug/app-debug.apk out/debug.apk; ls -l out
+          B=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); "$B/zipalign" -c -v 4 out/unsigned.apk | tail -1; "$B/aapt2" dump badging out/unsigned.apk | grep -E "^package|sdkVersion|targetSdk|uses-permission|application:"
+      - uses: actions/upload-artifact@v7
+        with: { name: app, path: out, if-no-files-found: error }
+  emulator:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { name: app, path: out }
+      - name: The published file instead
+        if: inputs.url != ''
+        env: { TAG: "${{ inputs.url }}", GH_TOKEN: "${{ github.token }}" }
+        run: |
+          rm out/debug.apk; gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p '*.apk' -O out/debug.apk
+          B=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); "$B/apksigner" verify --verbose --print-certs out/debug.apk
+      - name: Room and speed for the emulator
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /usr/share/swift /usr/local/lib/android/sdk/ndk /opt/hostedtoolcache/CodeQL || true
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disk-size: 3000M
+          emulator-boot-timeout: 900
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash android/ci/emulator.sh out/debug.apk
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: emulator, path: emulator, if-no-files-found: ignore }
