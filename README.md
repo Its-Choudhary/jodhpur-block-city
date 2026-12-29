@@ -99,7 +99,9 @@ Simple steps, for you and for your AI.
 
 - The whole city, 18.5 × 18.3 km, in true size: 24,000 pieces of road, 266,000 houses, real hills and lakes.
 - More than 80 places built by hand: Mehrangarh, Ghanta Ghar, Umaid Bhawan, Jaswant Thada, Mandore, the gates, temples, circles, colleges. You can walk into many of them.
-- Shops you walk into: sweets, samosa, dhabas where you sit down and eat, medical stores, clothes, weapons. *Esc → Shops* shows the way to the nearest.
+- Shops you walk into: sweets, samosa, dhabas where you sit down and eat, medical stores, clothes, weapons.
+- **Be a boy or a girl** and wear what you like: about 100 pieces from T-shirts, jeans, dresses and co-ord sets to kurta sets, sari, lehenga, bandhgala and safa, plus shoes, caps, glasses, bags and hair styles. Key **0** (or *Menu → Clothes*) opens your wardrobe, also other players see what you wear.
+- **Six Zudio shops with walk-in floors** (Paota, SVP Towers, 9th E Road, PWD Colony, Ashok Nagar, Pratap Nagar): stairs, lift, women, men, kids, shoes, trial rooms. The fronts are built by eye; the rooms and prices are our own guess. *Esc → Shops* shows the way to the nearest.
 - Health comes back by itself after a few seconds, on foot and in a car. Food and the first aid boxes at 80 hospitals work faster.
 - Cars, buses, autos, bikes, traffic that changes with the time of day, police that search, chase and set road blocks, ten story missions, races, day and night.
 - Real city bus lines: the 5 electric lines of the official live map and 12 city bus lines. Get on, walk through the bus, sit down, enjoy the view, get off anywhere you like or skip to your stop. Or work as a bus driver or taxi driver.

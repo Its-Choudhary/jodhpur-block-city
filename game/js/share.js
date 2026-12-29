@@ -6,7 +6,7 @@
 (function () {
   const G = window.G, W = G.W, V = G.Veh, L = G.Life, T = G.Traffic, P = G.Phys, R = G.R, N = G.Net, S = G.Bus, pl = G.Player, hyp = Math.hypot, cl = G.clamp, PI = Math.PI;
   const X = (G.Share = { on: 0, sec: 0, mates: [], hold: 0, off: null, cars: new Map(), men: new Map(), holes: [], took: 0, lost: 0, sent: 0 });
-  const REACH = 620, SEE = 280, WALK = 130, KIND = Object.keys(V.D), BODY = ['man', 'woman', 'turban', 'hero', 'cop', 'commando', 'guard', 'cow', 'dog', 'goat', 'camel', 'peacock'], BEAST = { cow: 1, dog: 1, goat: 1, camel: 1, peacock: 1 };
+  const REACH = 620, SEE = 280, WALK = 130, KIND = Object.keys(V.D), BODY = ['man', 'woman', 'turban', 'hero', 'cop', 'commando', 'guard', 'cow', 'dog', 'goat', 'camel', 'peacock', ...G.Dress.CB], BEAST = { cow: 1, dog: 1, goat: 1, camel: 1, peacock: 1 };
   const ITEM = [null, 'lathi', 'gun', 'rifle', 'phone', 'snack', 'bat', 'talwar', 'pump', 'smg'], TEAM = [0, 'cop', 'goon'];
   const SIG = (() => { let h = 7; for (const c of KIND.join() + BODY.join() + ITEM.join() + (G.BUSDATA ? G.BUSDATA.lines.map((l) => l.id + l.w.length + l.d[0].length).join() : '')) h = (h * 31 + c.charCodeAt(0)) & 0xffffff; return h & 255; })(); // another game version has other lists: do not mix them
   // what a vehicle is doing
