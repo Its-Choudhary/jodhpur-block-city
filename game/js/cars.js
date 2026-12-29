@@ -5,15 +5,17 @@
   const lerp = (a, b, t) => a + (b - a) * t, c01 = (t) => t < 0 ? 0 : t > 1 ? 1 : t;
 
   // ------------------------------------------------------------------------------------------------ wheel: tyre, rim and spokes on the outer side
+  // the side towards the car: tyre wall, dark rim and brake drum, so a wheel is whole from below and from behind too
+  const inside = (b, P, y, s, h, col) => { for (const [e, q, c] of [[0, 1, col], [0.006, 0.66, [62, 64, 69]], [0.012, 0.34, [42, 43, 47]]]) for (let k = 1; k < 9; k += 2) { const yy = y + s * (h + e); b.quad(P(0, yy, q), P(k, yy, q), P(k + 1, yy, q), P(k + 2, yy, q), [0, s, 0], c, PL); } };
   const wheel = (b, x, y, r, w, front, st = 'alloy', rim) => {
-    const S = y < -0.01 ? [-1] : y > 0.01 ? [1] : [-1, 1], n = 10, h = w / 2, TY = [30, 30, 33], P = (k, yy, q) => { const a = (k + 0.5) * 2 * PI / n; return [x + Math.cos(a) * r * q, yy, r + Math.sin(a) * r * q]; };
+    const v0 = b.v.length, S = y < -0.01 ? [-1] : y > 0.01 ? [1] : [-1, 1], n = 10, h = w / 2, TY = [30, 30, 33], P = (k, yy, q) => { const a = (k + 0.5) * 2 * PI / n; return [x + Math.cos(a) * r * q, yy, r + Math.sin(a) * r * q]; };
     b.part(front ? 2 : 1, x, y, r); for (let k = 0; k < n; k++) { const a = P(k, y - h, 1), c = P(k + 1, y - h, 1); b.quad(a, c, P(k + 1, y + h, 1), P(k, y + h, 1), [a[0] + c[0] - 2 * x, 0, a[2] + c[2] - 2 * r], TY, PL); }
     for (const s of S) { const disc = (e, q, c) => { for (let k = 1; k < n - 1; k += 2) b.quad(P(0, y + s * (h + e), q), P(k, y + s * (h + e), q), P(k + 1, y + s * (h + e), q), P(k + 2, y + s * (h + e), q), [0, s, 0], c, PL); }, A = (a, q, e) => [x + Math.cos(a) * r * q, y + s * (h + e), r + Math.sin(a) * r * q];
       disc(0, 1, TY); disc(0.006, st === 'bike' ? 0.84 : st === 'truck' ? 0.6 : 0.68, rim || (st === 'steel' ? [150, 153, 158] : CH));
       if (st === 'alloy') for (let k = 0; k < 5; k++) { const a = k * 2 * PI / 5; b.quad(A(a - 0.16, 0.2, 0.012), A(a - 0.42, 0.6, 0.012), A(a + 0.42, 0.6, 0.012), A(a + 0.16, 0.2, 0.012), [0, s, 0], [48, 50, 54], PL); }
       else if (st === 'bike') { disc(0.01, 0.74, [58, 60, 64]); for (let k = 0; k < 3; k++) { const a = k * PI / 3; b.quad(A(a - 0.1, 0.74, 0.014), A(a + 0.1, 0.74, 0.014), A(a + PI - 0.1, 0.74, 0.014), A(a + PI + 0.1, 0.74, 0.014), [0, s, 0], CH, PL); } }
       else { const q = r * (st === 'truck' ? 0.4 : 0.34); b.box(x, y + s * (h + 0.012), r - q / 2, q, 0.05, q, st === 'truck' ? [40, 42, 46] : [92, 95, 100], PL); } }
-    b.part();
+    if (S.length === 1) inside(b, P, y, -S[0], h, TY); for (let q = v0; q < b.v.length; q += 4) b.solid.add(q); b.part();
   };
 
   // ------------------------------------------------------------------------------------------------ car body
@@ -26,7 +28,7 @@
     const pt = (i, l, s) => { const q = S[i], z = q[2 + l]; return [X(i, z), s * w * q[1] * [lo, 1, up][l], z]; };
     for (let i = 0; i < n - 1; i++) { for (const s of [-1, 1]) for (const l of [0, 1]) b.quad(pt(i, l, s), pt(i + 1, l, s), pt(i + 1, l + 1, s), pt(i, l + 1, s), [0, s, 0], W1, T1); if (!g || S[i + 1][0] >= g.a - 0.01 || S[i][0] <= g.d + 0.01 || S[i][0] > g.a || S[i + 1][0] < g.d) b.quad(pt(i, 2, -1), pt(i + 1, 2, -1), pt(i + 1, 2, 1), pt(i, 2, 1), [0, 0, 1], o.hood || W1, o.hood ? PL : T1); }
     for (const [i, s] of [[0, 1], [n - 1, -1]]) for (const l of [0, 1]) b.quad(pt(i, l, -1), pt(i, l, 1), pt(i, l + 1, 1), pt(i, l + 1, -1), [s, 0, 0.1], W1, T1);
-    { const xa = o.tri ? 0.6 : S[0][0] - 0.15, xb = S[n - 1][0] + 0.15; b.box((xa + xb) / 2, 0, S[o.tri ? 2 : 1][2] - 0.05, xa - xb, o.w * 0.86, 0.09, BK); }
+    { const xa = o.tri ? 0.6 : S[0][0] - 0.15, xb = S[n - 1][0] + 0.15; b.box((xa + xb) / 2, 0, S[o.tri ? 2 : 1][2] - 0.05, xa - xb, o.w * 0.86, 0.09, BK); for (let i = 0; i < n - 1; i++) b.quad(pt(i, 0, -1), pt(i + 1, 0, -1), pt(i + 1, 0, 1), pt(i, 0, 1), [0, 0, -1], BK, PL); for (const x of o.tri ? [o.xr] : [o.xf, o.xr]) b.box(x, 0, r - 0.05, 0.1, o.w - 0.3, 0.1, [44, 45, 49]); }
     // glass house
     if (g) {
       const wb = (x) => w * up * at(x)[0], yg = (x, z) => lerp(wb(x), g.wr * (x < g.c ? at(x)[0] : 1), c01((z - g.zb) / (g.zr - g.zb))), zd = g.zd || g.zb, zc = g.zc || g.zr - 0.02, FC = g.fr ? BK : W1, FF = g.fr ? PL : T1, G0 = (x, z, s, e) => [x, s * (yg(x, z) + e), z];
@@ -204,6 +206,7 @@
     Object.assign(D.police, { l: 4.05, w: 1.75, h: 2, c2: [PW] }); Object.assign(D.ambulance, { l: 5.25, w: 1.98, h: 2.56, m: 2.6, c2: [PY] }); Object.assign(D.tractor, { rear: 4.4, col: hx(['#a8261f', '#a8261f', '#2458a8', '#1f7a50', '#c8452a']) });
     Object.assign(D.hatch, { n: 'Small car' }); Object.assign(D.sedan, { n: 'Sedan car' }); Object.assign(D.suv, { n: 'Big car' }); Object.assign(D.van, { n: 'Van' }); Object.assign(D.pickup, { n: 'Small truck' }); Object.assign(D.bike, { n: 'Motorcycle' }); Object.assign(D.jeep, { n: 'Jeep' });
   };
+  for (const k of ['auto', 'toto', 'loader', 'tractor', 'scooter', 'splendor', 'pulsar', 'bullet']) { const f = V[k]; V[k] = () => f().lined(); }
   V.gypsy = V.jeep; for (const k of ['hatch', 'sedan', 'suv', 'van', 'jeep', 'bike', 'pickup']) delete V[k]; // only the real kinds are sent to the graphics card
   // the same spot on the map always gets the same kind
   const pick = (id, x, y, fix) => { const K = kinds[id]; if (!K) return id; let t = 0; for (const e of K) t += e[1]; const h = Math.sin(Math.round(x * 4) * 12.9898 + Math.round(y * 4) * 78.233) * 43758.5453; let r = (fix ? h - Math.floor(h) : Math.random()) * t; for (const e of K) if ((r -= e[1]) <= 0) return e[0]; return K[0][0]; };
