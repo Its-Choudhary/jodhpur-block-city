@@ -20,5 +20,6 @@ jobs:
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with: { path: site }
+      - run: sleep 25 # GitHub needs a moment until it finds the package that was uploaded just now
       - id: go
         uses: actions/deploy-pages@v5
