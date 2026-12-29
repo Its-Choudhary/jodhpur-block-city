@@ -26,7 +26,11 @@ The free Cloudflare plan is enough and needs no card.
 
 ## What the server knows
 
-The name a player typed, the look, the place in the game and the traffic round the player, only while that player is online. Nothing is saved. There is no chat. Names with phone numbers or rude words are refused.
+The name a player typed, the look, the place in the game and the traffic round the player, only while that player is online. Nothing is saved, also not the chat. Names with phone numbers or rude words are refused.
+
+## The chat
+
+A line of the chat has at most 120 letters and goes to everybody online. `cleanSay` in `room.js` looks at it first: links and phone numbers are refused, rude words in English, Hinglish and Hindi are covered with stars. A player can send four lines at once, then one every 2.5 seconds. Each player can hide the lines of another one, or switch the chat off in the settings. A filter never finds everything: if you know a word that is missing, add it to `RUDE` and run `node tools/test/online.mjs`.
 
 ## A new version of the server
 

@@ -6,6 +6,7 @@
 // Words to a player:           {t:'in', id, max, who:[{i,n,look}]}  {t:'+', i, n, look}  {t:'-', i}  {t:'look', i, look}  {t:'no', why}
 //   {t:'p', c} -> {t:'p', c, now}: what time is it? All games follow this clock, so that signals, buses and daylight are the same for everybody.
 //   {t:'ev', to, a: [[numbers]]} -> {t:'ev', i, a}: something happened to a vehicle or person that player "to" moves (hit, pushed). Numbers only, so it cannot be used for writing.
+//   {t:'say', m: text} -> {t:'say', i, m} to everybody online, the writer too. cleanSay() looks at the text first: {t:'nosay', why} means it was not passed on. No text is kept.
 // Positions are bytes: a player sends SIZE bytes, the room sends 1, time (4 bytes), then for everybody that moved: id, age in ms (2 bytes), SIZE bytes.
 // Behind the position a player may put a block: the traffic, people and police that his game moves (game/js/share.js). The room does not read it. It passes it on
 // to everybody close by: 2, time (4 bytes), then for each block: id, length (2 bytes), the block.
@@ -21,6 +22,22 @@ export function cleanName(s) {
   if ([...s].length < 2 || (s.match(/\d/g) || []).length > 5 || BAD.test(plain)) return '';
   return s;
 }
+// ---------------------------------------------------------------- the chat: one line of text, no links, no phone numbers, rude words are covered with stars
+export const SAY = 120; const SAYS = 4, SAY_RATE = 0.4; // four lines at once, then one every 2.5 seconds
+const RUDE = /fuck|fuk(in|er|u)|shit(?!a)|bitch|cunt|nigg|faggot|^rap(e|ed|es|ing|ist|ists)$|porn|penis|vagina|^dick(s|head)?$|whore|slut|hitler|madarc|maderc|m[ae]d[ae]rch|b(h[ae]+|[ae]h[ae]*)nch|bhosd|bhosad|bosdi|chutiy|chutia|^ch[ou]+t(iya|iye|ia)?$|^lund$|^l(au|aw|av|ou|o)d[aeu]$|ga+nd(u|oo|$)|^randi$|harami|haramkhor|terroris|^(mc|bc|bkl|bsdk|mkc|bhadwa|bhadwe|jhant|jhaant|chodu|kutiya|sexy?|nudes?)$/;
+const RUDE_HI = /मादर ?च|बहन ?च|भेन ?च|भैन ?च|भोस|चूति|चुति|^गा[ंँ]ड|^गाण्ड|^लंड$|^लौड़|^लौड|^रंडी|^रण्डी|हरामी|हरामखोर|^कुतिया/;
+const flat = (s) => s.toLowerCase().replace(/0/g, 'o').replace(/[1!]/g, 'i').replace(/3/g, 'e').replace(/[4@]/g, 'a').replace(/[5$]/g, 's').replace(/[^a-z]/g, '').replace(/(.)\1{2,}/g, '$1$1'), once = (s) => s.replace(/(.)\1+/g, '$1');
+const rude = (w) => { const f = flat(w.replace(/[!*.]+$/, '')); return (f.length > 1 && (RUDE.test(f) || RUDE.test(once(f)))) || RUDE_HI.test(w); };
+export function cleanSay(s) {
+  if (typeof s !== 'string') return { why: 'empty' };
+  s = s.normalize('NFC').replace(/<3/g, '\u2764\ufe0f').replace(/\s+/gu, ' ').replace(/[^\p{L}\p{M}\p{Nd}\p{Extended_Pictographic}\u200c\u200d\ufe0f\u{1f1e6}-\u{1f1ff}\u{1f3fb}-\u{1f3ff} .,!?'"\u2019\u201c\u201d()+:;&%*=/\u20b9\u0964~^$@#_-]/gu, '').replace(/(\p{M}{3})\p{M}+/gu, '$1').replace(/(.)\1{7,}/gu, '$1$1$1$1').trim();
+  s = [...s].slice(0, SAY).join('').trim(); if (!/[\p{L}\p{Nd}\p{Extended_Pictographic}?!]/u.test(s)) return { why: 'empty' };
+  if (/https?\b|www\b|:\/\/|\.\s?com\b|[\p{L}\d]\.(in|net|org|io|gg|ly|xyz|app|co|link|site|online|info|tv|shop|club|live)(\/|\b)/iu.test(s) || /\S@\S/.test(s)) return { why: 'link' };
+  if ((s.match(/\p{Nd}/gu) || []).length > 6) return { why: 'number' };
+  s = s.replace(/(?<![\p{L}\p{M}])\p{L}(?:[ .\-_*]{1,2}\p{L}(?![\p{L}\p{M}])){2,}/gu, (w) => (rude(w.replace(/[^\p{L}\p{M}]/gu, '')) ? '***' : w)); // l i k e  t h i s
+  s = s.replace(/(?<![\p{L}\p{M}])(be?he?n|bah[ae]n|bhe?n|bhain|maa?|mada?r|mader|बहन|भेन|भैन|मादर)\s+(ke\s+)?(ch[ou]+d[a-z]*|चोद[\p{L}\p{M}]*)/giu, '***');
+  return { m: s.replace(/[\p{L}\p{M}\p{Nd}$!*@\u200c\u200d]+(?:[.\-_*][\p{L}\p{M}\p{Nd}$!*@]+)*/gu, (w) => (rude(w) ? [...w][0] + '***' : w)) };
+}
 const word = (s) => (typeof s === 'string' && /^[a-z0-9_]{1,16}$/i.test(s) ? s : ''), colour = (c) => (Array.isArray(c) ? [0, 1, 2].map((i) => (Number.isFinite(c[i]) ? Math.round(Math.min(1, Math.max(0, c[i])) * 100) / 100 : 0.5)) : [0.5, 0.5, 0.5]);
 export function cleanLook(o) {
   o = o && typeof o === 'object' ? o : {};
@@ -35,7 +52,7 @@ export class Room {
   open(sock, ip = '') {
     if (ip.includes(':') && !ip.includes('.')) ip = ip.split(':').slice(0, 4).join(':'); // one home has very many IPv6 addresses, all with the same beginning
     let n = 0; if (ip) for (const c of this.all) if (c.ip === ip) n++;
-    const c = { sock, ip, id: -1, t0: this.clock(), heard: this.clock(), left: BURST, tl: this.clock(), st: null, seq: 0, at: 0, sent: null, wb: [], wn: 0, got: null };
+    const c = { sock, ip, id: -1, says: SAYS, sayT: this.clock(), sayL: '', t0: this.clock(), heard: this.clock(), left: BURST, tl: this.clock(), st: null, seq: 0, at: 0, sent: null, wb: [], wn: 0, got: null };
     if (n >= this.perIp || this.all.size >= MAX + 40) { this.say(c, { t: 'no', why: 'full' }); this.shut(c, 4001, 'full'); return null; }
     this.all.add(c); return c;
   }
@@ -50,11 +67,16 @@ export class Room {
     c.left = Math.min(BURST, c.left + ((now - c.tl) / 1000) * RATE); c.tl = now; if (--c.left < 0) return this.shut(c, 4002, 'too fast');
     if (typeof d !== 'string') { const b = d instanceof ArrayBuffer ? new Uint8Array(d) : ArrayBuffer.isView(d) ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength) : null; if (c.id >= 0 && b && b.length >= SIZE && b.length <= SIZE + BLOCK) this.place(c, b, now); return; }
     if (d.length > 600) return this.shut(c, 4003, 'too long'); let o; try { o = JSON.parse(d); } catch { return; } if (!o || typeof o !== 'object') return;
-    if (o.t === 'hi' && c.id < 0) return this.hello(c, o); if (o.t === 'p' && c.id >= 0 && Number.isFinite(o.c)) return this.say(c, { t: 'p', c: o.c, now }); if (o.t === 'ev' && c.id >= 0) return this.event(c, o); if (o.t === 'look' && c.id >= 0) { c.look = cleanLook(o.look); this.tell({ t: 'look', i: c.id, look: c.look }, c); }
+    if (o.t === 'hi' && c.id < 0) return this.hello(c, o); if (o.t === 'p' && c.id >= 0 && Number.isFinite(o.c)) return this.say(c, { t: 'p', c: o.c, now }); if (o.t === 'ev' && c.id >= 0) return this.event(c, o); if (o.t === 'say' && c.id >= 0) return this.chat(c, o, now); if (o.t === 'look' && c.id >= 0) { c.look = cleanLook(o.look); this.tell({ t: 'look', i: c.id, look: c.look }, c); }
   }
   event(c, o) {
     const to = Number.isInteger(o.to) ? this.ids[o.to] : null; if (!to || to === c || !Array.isArray(o.a) || o.a.length > 12) return;
     if (!o.a.every((e) => Array.isArray(e) && e.length > 1 && e.length <= 8 && e.every((n) => Number.isFinite(n) && Math.abs(n) < 1e6))) return; this.say(to, { t: 'ev', i: c.id, a: o.a });
+  }
+  chat(c, o, now) {
+    const no = (why) => this.say(c, { t: 'nosay', why }), r = cleanSay(o.m); if (!r.m) return no(r.why);
+    c.says = Math.min(SAYS, c.says + ((now - c.sayT) / 1000) * SAY_RATE); if (r.m === c.sayL && now - c.sayT < 8000) return no('same'); c.sayT = now; if (c.says < 1) return no('fast');
+    c.says--; c.sayL = r.m; this.tell({ t: 'say', i: c.id, m: r.m });
   }
   hello(c, o) {
     if (o.v !== VER) { this.say(c, { t: 'no', why: 'old' }); return this.shut(c, 4004, 'old'); }

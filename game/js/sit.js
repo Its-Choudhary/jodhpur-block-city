@@ -57,10 +57,12 @@
 
   // ---------------------------------------------------------------- drawing: in an open vehicle always, in a closed one only for those who look from inside
   const within = (v) => p.fp && !p.dead && (p.veh === v || (sitting() && p.ride.v === v));
-  const body = (v, s, m) => { if (!s) return; const q = C.at(v, s.x, s.y, s.z), ro = v.d.two ? v.lean : v.roll + (v.br || 0); if (s.out || within(v)) R.inst(m.m, q[0], q[1], q[2], v.a, v.pitch + (v.bp || 0), ro, 0, 0, m.c1, 2, m.c2, 0); };
+  const body = (v, s, m, h) => { if (!s) return; const q = C.at(v, s.x + (h ? h[0] : 0), s.y, s.z), ro = v.d.two ? v.lean : v.roll + (v.br || 0); if (s.out || within(v)) R.inst(m.m, q[0], q[1], q[2], v.a, v.pitch + (v.bp || 0), ro, h ? h[1] : 0, h ? h[2] : 0, m.c1, h ? 11 : 2, m.c2, 0); };
   // another passenger. true: he is drawn (or hidden) in his seat, not walking
   X.guest = (q) => { const v = hostCar(q.host); if (!v) return false; body(v, X.seats(v)[q.seat], q); return true; };
   X.more = () => !!sitting() && X.seats(p.ride.v).length > 1; X.host = hostCar; X.inside = within;
   // the driver, seen from the other seats of a closed car
-  X.draw = () => { const r = sitting(); if (!r || !p.fp || r.v.d.seat || G.BUSES[r.v.id]) return; const c = C.cab(r.v.id), s = X.seats(r.v)[0]; if (c.eye && s && c.hw) body(r.v, { x: c.eye[0] - 0.16, y: c.eye[1], z: s.z }, r.q); };
+  X.draw = () => { const r = sitting(); if (!r || !p.fp || r.v.d.seat || G.BUSES[r.v.id]) return; const c = C.cab(r.v.id), s = X.seats(r.v)[0]; if (c.eye && s && c.hw) body(r.v, { x: c.eye[0] - 0.16, y: c.eye[1], z: s.z }, r.q, C.hold(r.v, c.eye[0] - 0.16, s.z)); };
+  // the same for the open ones (bike, auto, tractor)
+  X.pilot = (v) => { const s = v.d.seat && v.d.seat[0], h = s && C.hold(v, s[0], s[2]); if (!h) return false; body(v, { x: s[0], y: s[1], z: s[2], out: 1 }, v.driver, h); return true; };
 })();
