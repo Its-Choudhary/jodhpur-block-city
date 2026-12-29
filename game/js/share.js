@@ -34,15 +34,17 @@
   };
   const wT = { x: 0, y: 0, z: 0, a: 0, v: 0, s: null, e: null, k: 0 };
   // the place on the way at the time pt: a curve through the two reports around it that also has their speeds
-  const where = (B) => {
+  // B.k: how far the back axle is behind the middle. The back axle always rolls straight ahead, so the way of a vehicle is worked out for that point
+  const where = (B) => { const w = roll(B); if (B.k) { w.x += Math.cos(w.a) * B.k; w.y += Math.sin(w.a) * B.k; } return w; };
+  const roll = (B) => { const K = B.k || 0, xa = (p) => p.x - Math.cos(p.a) * K, ya = (p) => p.y - Math.sin(p.a) * K;
     let i = B.length - 1; while (i > 0 && B[i].t > pt) i--; const a = B[i], b = B[i + 1], o = wT; o.s = a; o.e = b || a; o.k = 0;
     if (b && pt >= a.t) {
-      const T = (b.t - a.t) / 1000, u = (pt - a.t) / (b.t - a.t), dx = b.x - a.x, dy = b.y - a.y, d = hyp(dx, dy); let ax = Math.cos(a.a) * a.v * T, ay = Math.sin(a.a) * a.v * T, bx = Math.cos(b.a) * b.v * T, by = Math.sin(b.a) * b.v * T; const mx = (ax + bx) / 2, my = (ay + by) / 2, m = hyp(mx, my);
+      const T = (b.t - a.t) / 1000, u = (pt - a.t) / (b.t - a.t), ax0 = xa(a), ay0 = ya(a), dx = xa(b) - ax0, dy = ya(b) - ay0, d = hyp(dx, dy); let ax = Math.cos(a.a) * a.v * T, ay = Math.sin(a.a) * a.v * T, bx = Math.cos(b.a) * b.v * T, by = Math.sin(b.a) * b.v * T; const mx = (ax + bx) / 2, my = (ay + by) / 2, m = hyp(mx, my);
       if (T > 1.3 || Math.abs(m - d) > 0.35 * d + 0.12 || mx * dx + my * dy < 0.8 * m * d) { ax = bx = dx; ay = by = dy; } // sliding, pushed, walking sideways: straight on
-      const u2 = u * u, u3 = u2 * u, h1 = u3 - 2 * u2 + u, h2 = 3 * u2 - 2 * u3, h3 = u3 - u2; o.x = a.x + h1 * ax + h2 * dx + h3 * bx; o.y = a.y + h1 * ay + h2 * dy + h3 * by; o.z = a.z + (b.z - a.z) * u; o.a = a.a + G.angDiff(a.a, b.a) * u; o.v = a.v + (b.v - a.v) * u; o.k = u; return o;
+      const u2 = u * u, u3 = u2 * u, h1 = u3 - 2 * u2 + u, h2 = 3 * u2 - 2 * u3, h3 = u3 - u2; o.x = ax0 + h1 * ax + h2 * dx + h3 * bx; o.y = ay0 + h1 * ay + h2 * dy + h3 * by; o.z = a.z + (b.z - a.z) * u; o.a = a.a + G.angDiff(a.a, b.a) * u; o.v = a.v + (b.v - a.v) * u; o.k = u; return o;
     }
     // before the first report: roll up to it. After the last (the line is slow): roll on and come to a stop
-    const h = pt < a.t ? Math.max(-1, (pt - a.t) / 1000) : Math.min(0.7, (pt - a.t) / 1000), d = h < 0 ? a.v * h : a.v * (h - (h * h) / 1.4); o.x = a.x + Math.cos(a.a) * d; o.y = a.y + Math.sin(a.a) * d; o.z = a.z; o.a = a.a; o.v = h < 0 ? a.v : a.v * (1 - h / 0.7); return o;
+    const h = pt < a.t ? Math.max(-1, (pt - a.t) / 1000) : Math.min(0.7, (pt - a.t) / 1000), d = h < 0 ? a.v * h : a.v * (h - (h * h) / 1.4); o.x = xa(a) + Math.cos(a.a) * d; o.y = ya(a) + Math.sin(a.a) * d; o.z = a.z; o.a = a.a; o.v = h < 0 ? a.v : a.v * (1 - h / 0.7); return o;
   };
   // a new report for o (o.B: the reports). If the picture was somewhere else, the difference o.ex, o.ey, o.ez fades away slowly
   X.push = (o, s) => {
@@ -214,11 +216,16 @@
     for (const [id, t] of tomb) if (now - t.t > 12000) tomb.delete(id); if (looks.size > 3000) for (const k of looks.keys()) { if (looks.size < 2000) break; if (!X.cars.has(k) && !X.men.has(k - 65536)) looks.delete(k); }
   };
   X.reset = () => { for (const M of [X.cars, X.men]) { for (const v of M.values()) { if (v.net) { if (v.inl && !v.busy) X.take(v, 1); else { out(v); v.gone = 1; if (v.bl) S.lost(v); } } v.nid = 0; } M.clear(); } tomb.clear(); looks.clear(); post.clear(); X.mates.length = X.holes.length = 0; X.on = X.reach = X.gap = 0; X.hold = 0; };
+  // traffic of the others: the point under its front axle goes where the reports say, the back wheels roll after it here, so nothing slides sideways between two reports
+  const trail = (v, w, dt) => {
+    const A = G.Models.axles(v.d), L = (A.f + A.r) * 0.85, c = Math.cos(w.a), s = Math.sin(w.a), gx = w.x + c * (L - A.r), gy = w.y + s * (L - A.r); let bx = v.wx, by = v.wy; if (bx === undefined || Math.abs(hyp(gx - bx, gy - by) - L) > 1.6) { bx = gx - c * L; by = gy - s * L; }
+    let a = Math.atan2(gy - by, gx - bx); const e = G.angDiff(a, w.a); if (Math.abs(e) > 0.3) a += Math.sign(e) * Math.min(Math.abs(e) - 0.3, dt); v.a = a; v.wx = gx - Math.cos(a) * L; v.wy = gy - Math.sin(a) * L; v.x = v.wx + Math.cos(a) * A.r; v.y = v.wy + Math.sin(a) * A.r;
+  };
   X.update = (dt) => {
     if (N.st !== 'in' || X.off === null) { if (X.on) X.reset(); return; } X.on = 1; clock(dt); const now = ms(), soft = 1 - Math.exp(-dt * 13); if ((tP -= dt) < 0) { tP = pings++ < 5 ? 0.5 : 20; N.say({ t: 'p', c: Math.round(performance.now() * 10) / 10 }); } if ((tM -= dt) < 0) { tM = 0.2; meet(); } if ((tR -= dt) < 0) { tR = 0.4; round(); } if ((tE -= dt) < 0) { tE = 0.25; mail(); }
     for (const v of X.cars.values()) {
-      if (!v.net || !v.s) continue; if (v.miss && now - v.miss > 600) { forget(v); continue; } if (v.gone) { v.gone = 0; v.inl = 0; } { const w = X.play(v, dt); v.x = w.x; v.y = w.y; v.z = w.z; v.a = v.inl ? v.a + G.angDiff(v.a, w.a) * soft : w.a; v.gv = w.v; } const s = v.s, d = hyp(v.x - G.cx, v.y - G.cy); if (d < SEE && !v.inl) { V.list.push(v); v.inl = 1; } else if (d > SEE + 25 && v.inl) out(v); if (!v.inl) continue;
-      v.fwd = v.gv; v.vx = Math.cos(v.a) * v.gv; v.vy = Math.sin(v.a) * v.gv; if (v.parked) v.vx = v.vy = v.fwd = 0; const q = Math.min(1, dt * 8); v.pitch += (s.p - v.pitch) * q; if (v.d.two) v.lean += (s.r - v.lean) * q; else v.roll += (s.r - v.roll) * q; v.steer += (s.h - v.steer) * q; v.spin += (v.fwd * dt) / 0.33; v.hot = 0; v.still = 0; if (v.bl) S.guestTick(v, dt);
+      if (!v.net || !v.s) continue; if (v.miss && now - v.miss > 600) { forget(v); continue; } if (v.gone) { v.gone = 0; v.inl = 0; } { v.B.k = v.rail ? G.Models.axles(v.d).r : 0; const w = X.play(v, dt); if (!v.rail || !v.inl || w.v < 0) { v.a = v.inl ? v.a + G.angDiff(v.a, w.a) * soft : w.a; v.x = w.x; v.y = w.y; v.wx = undefined; } else trail(v, w, dt); v.z = w.z; v.gv = w.v; } const s = v.s, d = hyp(v.x - G.cx, v.y - G.cy); if (d < SEE && !v.inl) { V.list.push(v); v.inl = 1; } else if (d > SEE + 25 && v.inl) out(v); if (!v.inl) continue;
+      v.fwd = v.gv; v.vx = Math.cos(v.a) * v.gv; v.vy = Math.sin(v.a) * v.gv; if (v.parked) v.vx = v.vy = v.fwd = 0; const q = Math.min(1, dt * 8); v.pitch += (s.p - v.pitch) * q; if (v.d.two) v.lean += (s.r - v.lean) * q; else v.roll += (s.r - v.roll) * q; v.steer += (s.h - v.steer) * q; v.spin += (v.fwd * dt) / G.Models.axles(v.d).R; if (v.spin > 628) v.spin -= 628.318; v.hot = 0; v.still = 0; if (v.bl) S.guestTick(v, dt);
     }
     for (const m of X.men.values()) {
       if (!m.net || !m.s) continue; if (m.miss && now - m.miss > 600) { forget(m); continue; } if (m.gone) { m.gone = 0; m.inl = 0; } { const w = X.play(m, dt); m.x = w.x; m.y = w.y; m.z = w.z; m.a = m.inl ? m.a + G.angDiff(m.a, w.a) * soft : w.a; m.gv = w.v; } const d = hyp(m.x - G.cx, m.y - G.cy); if (d < WALK && !m.inl) { L.list.push(m); m.inl = 1; } else if (d > WALK + 20 && m.inl) out(m); if (!m.inl) continue; m.v = m.gv; m.pitch += (m.gp - m.pitch) * Math.min(1, dt * 9); m.head *= 0.95;

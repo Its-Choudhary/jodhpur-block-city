@@ -54,7 +54,7 @@
   const nL = nearL(() => [...ln(S2, 14, 318, -8.8, 0.1, 6), ...ln(N2, 6, 316, -8.4, 0.1, 6)], 5.4), PARK = [[238, 224, 190], [96, 170, 214], [236, 178, 190], [240, 206, 110], [120, 190, 180]];
   def('jodhpur_road_s', 10235, 11515, 190, (b) => {
     // blue cloth arch over the lane, then the long row of vegetable and fruit stalls under thick trees
-    { const P = at(S2, 17, -9.6), z = T(...P(0, 0)); for (const u of [-3.8, 3.8]) { const p = P(u, 0); b.box(...p, T(...p) - 0.2, 0.14, 0.14, 4.6, P.a, [120, 122, 126], F, F); } b.dec(...P(0, 0), z + 3.6, 7.8, 0.1, 1, P.a, [40, 96, 176], F, F, { bottom: F }); }
+    { const P = at(S2, 17, -9.6), z = T(...P(0, 0)); for (const u of [-3.8, 3.8]) { const p = LM.aside(...P(u, 0), 1.3, 6) || P(u, 0); b.box(...p, T(...p) - 0.2, 0.14, 0.14, 4.6, P.a, [120, 122, 126], F, F); } b.dec(...P(0, 0), z + 3.6, 7.8, 0.1, 1, P.a, [40, 96, 176], F, F, { bottom: F }); }
     { let k = 0; for (let s = 27; s < 100; s += 5.4, k++) { const P = at(S2, s, -8.6 - (k % 3) * 0.3); if (k % 7 !== 5 && okP(P, 1.7)) fruit(b, P, k); } } for (const L of ln(S2, 24, 104, -12.4, 0.8)) trees(b, L, 7, 9, 12.5, 511); for (const L of ln(S2, 24, 104, -16.5, 0.8)) trees(b, L, 9, 9, 12, 512);
     // park wall with painted panels, iron gate, tea and juice stalls, transformer, more trees behind
     each(S2, 112, 224, -10.6, 0.5, (L) => { mural(b, L, 1.8, 1, PARK); trees(b, shift(L, -2.4), 7.5, 9, 12.5, 513, (x, y) => ok(x, y, 0.8)); trees(b, shift(L, -7), 9, 8, 12, 514, (x, y) => ok(x, y, 0.8)); }); { const P = at(S2, 108.5, -10.6); if (okP(P, 0.6)) gate(b, P, 0, 0, 0, 4.2, 2.2, { c: [120, 60, 46], post: [226, 214, 196], pt: TX.plaster, ph: 2.7, pw: 1.3, cap: [196, 170, 150] }); }
