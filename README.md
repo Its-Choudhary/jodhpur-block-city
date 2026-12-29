@@ -8,7 +8,7 @@ Nothing to install. The first start loads about 14 MB.
 
 ### [⬇ Android app (APK)](https://github.com/Its-Choudhary/jodhpur-block-city/releases/latest/download/Jodhpur-Block-City.apk)
 
-The same game as an app: always full screen, as sharp as your screen, starts fast, and gets new versions of the game by itself. About 15 MB, no login. Open the file after the download; Android asks once if it may install apps from this source. Needs Android 8 or newer.
+The same game as an app: always full screen, as sharp as your screen, starts fast, and gets new versions of the game by itself. About 13 MB, no login. Open the file after the download; Android asks once if it may install apps from this source. Needs Android 8 or newer.
 
 # 👇 Want to fix your street? Copy this message and paste it into your Claude or your AI
 
