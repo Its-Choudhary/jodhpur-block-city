@@ -23,10 +23,10 @@
   // ---------------------------------------------------------------- getting in
   let nearT = -1, nearQ = null; X.near = () => {
     if (N.st !== 'in' || p.veh || p.ride || p.dead || p.down > 0 || p.fly || G.cine) return null; if (nearT === R.env.time) return nearQ; nearT = R.env.time; nearQ = null; let bd = 2;
-    for (const q of N.all.values()) { const v = q.car; if (!q.inCar || q.d > 14 || q.f & 8 || v.dead || Math.abs(v.fwd) > 4 || Math.abs(v.z - p.z) > 1.8) continue; const c = Math.cos(v.a), s = Math.sin(v.a), dx = p.x - v.x, dy = p.y - v.y, d = hyp(Math.max(0, Math.abs(dx * c + dy * s) - v.d.l / 2), Math.max(0, Math.abs(-dx * s + dy * c) - v.d.w / 2)); if (d < bd && X.seats(v).some((e, i) => !who(q.i, i))) { bd = d; nearQ = q; } } return nearQ;
+    for (const q of N.all.values()) { const v = q.car; if (!q.inCar || q.d > 14 || q.f & 8 || v.dead || Math.abs(v.fwd) > 4 || Math.abs(v.z - p.z) > 1.8) continue; const c = Math.cos(v.a), s = Math.sin(v.a), dx = p.x - v.x, dy = p.y - v.y, d = hyp(Math.max(0, Math.abs(dx * c + dy * s) - v.d.l / 2), Math.max(0, Math.abs(-dx * s + dy * c) - v.d.w / 2)); if (d < bd && X.seats(v).some((e, i) => !who(q.i, i) && !(G.BUSES[v.id] && Q.theirs(v, i)))) { bd = d; nearQ = q; } } return nearQ;
   };
   X.on = (q) => { // the free seat closest to where one stands
-    const v = q.car, c = Math.cos(v.a), s = Math.sin(v.a), f = (p.x - v.x) * c + (p.y - v.y) * s, l = -(p.x - v.x) * s + (p.y - v.y) * c; let b = -1, bd = 1e9; X.seats(v).forEach((e, i) => { const d = Math.abs(e.x - f) + Math.abs(e.y - l) * 0.8; if (d < bd && !who(q.i, i)) { bd = d; b = i; } }); if (b < 0) return H.toast('No free seat');
+    const v = q.car, c = Math.cos(v.a), s = Math.sin(v.a), f = (p.x - v.x) * c + (p.y - v.y) * s, l = -(p.x - v.x) * s + (p.y - v.y) * c; let b = -1, bd = 1e9; X.seats(v).forEach((e, i) => { const d = Math.abs(e.x - f) + Math.abs(e.y - l) * 0.8; if (d < bd && !who(q.i, i) && !(G.BUSES[v.id] && Q.theirs(v, i))) { bd = d; b = i; } }); if (b < 0) return H.toast('No free seat'); if (G.BUSES[v.id]) return Q.on(v, 0, { q, seat: b });
     p.ride = { pas: 1, v, q, seat: b, fa: v.a, fp: p.fp }; p.v = 0; p.vz = 0; p.air = 0; p.sit = null; p.aim = p.bino = p.scope = 0; p.pitch = p.tilt = 0; p.yaw = v.a; p.cp = -0.1; p.a = v.a; G.Snd && G.Snd.door(); say(p.ride);
   };
   const say = (r) => H.toast(`You sit ${X.seats(r.v)[r.seat].n === 'seat' ? 'in the bus' : X.seats(r.v)[r.seat].n}. ${touch() ? 'SEAT: another seat. GET OUT: leave.' : '<b>E</b> another seat, <b>F</b> get out, <b>V</b> view'}`);

@@ -150,7 +150,7 @@
       set(e.lp.frequency, Math.min(me ? 12000 : dull(s.d), (E.lp + 5200 * thr + 3000 * r) * (me && cabin ? 0.3 : 1)), 0.07);
     }
     // our own vehicle: starter, tyres on the road, wind, squeal
-    const v = P && P.veh; if (v !== mine) { if (v && !v.dead) { const k = v.d.snd || 'car'; if (k !== 'ev' && k !== 'none' && Math.abs(v.fwd || 0) < 1.5) { bootT = v.d.two ? 0.45 : 0.75; play('start', { gain: 0.6, rate: v.d.two ? 1.4 : v.d.l > 6 ? 0.8 : 1.05, dur: bootT + 0.5 }); } } mine = v; } if (bootT > 0) bootT -= dt;
+    const v = P && (P.veh || (P.ride && (P.ride.pas || P.ride.q) && P.ride.v)); if (v !== mine) { if (v && !v.dead && v === P.veh) { const k = v.d.snd || 'car'; if (k !== 'ev' && k !== 'none' && Math.abs(v.fwd || 0) < 1.5) { bootT = v.d.two ? 0.45 : 0.75; play('start', { gain: 0.6, rate: v.d.two ? 1.4 : v.d.l > 6 ? 0.8 : 1.05, dur: bootT + 0.5 }); } } mine = v; } if (bootT > 0) bootT -= dt;
     const sp = v ? Math.hypot(v.vx, v.vy) : 0, open = v && (v.d.two || v.d.tuk || v.d.pedal), gr = v && !v.air ? 1 : 0; set(road.g.gain, gr * clamp(sp / 32, 0, 1) ** 1.2 * (cabin ? 0.75 : 0.5), 0.12); set(road.s.playbackRate, 0.72 + sp / 48, 0.12); const wd = !v && P && P.fly ? Math.min(45, P.fa || 0) : sp; set(air.g.gain, clamp((wd - 6) / 36, 0, 1) ** 1.6 * (open ? 1.7 : cabin ? 0.5 : v ? 0.8 : 0.3), 0.2); set(air.s.playbackRate, 0.9 + wd / 60, 0.2);
     const on = ac.currentTime < skT && v && !v.air ? clamp(sp / 14, 0.25, 1) : 0; set(sk1.g.gain, on * 0.34, on ? 0.03 : 0.09); set(sk2.g.gain, on * 0.42, on ? 0.03 : 0.09); if (on) { set(sk1.s.playbackRate, 0.86 + sp / 90, 0.08); set(sk2.s.playbackRate, 0.9 + sp / 110, 0.08); }
   }
