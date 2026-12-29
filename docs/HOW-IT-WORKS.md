@@ -18,6 +18,7 @@ Plain JavaScript and WebGL 2. The folder `game/` is a normal website: any web se
 | Taxi and bus driver jobs | `jobs.js` |
 | Mall escalators, lifts, cinema film, trampolines | `mallfun.js` |
 | Playing online: names, other players, player list | `net.js`, server in the folder `server` |
+| The same traffic, people, police and time for everybody online | `share.js` |
 | People, missions | `life.js`, `missions.js` |
 | Police: stars, witnesses, searching, cars, road blocks | `police.js` |
 | Police: officers on foot (eyes, cover, arrests) | `cops.js` |

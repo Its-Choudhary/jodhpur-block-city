@@ -26,4 +26,8 @@ The free Cloudflare plan is enough and needs no card.
 
 ## What the server knows
 
-The name a player typed, the look, and the place in the game, only while that player is online. Nothing is saved. There is no chat. Names with phone numbers or rude words are refused.
+The name a player typed, the look, the place in the game and the traffic round the player, only while that player is online. Nothing is saved. There is no chat. Names with phone numbers or rude words are refused.
+
+## A new version of the server
+
+A room goes on with its old code as long as people play in it. If the messages changed, give the room a new name in `worker.js` (`jodhpur-eu2`, then `jodhpur-eu3`): everybody who loads the page then meets in the new one.

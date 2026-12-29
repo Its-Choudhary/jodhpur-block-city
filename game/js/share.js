@@ -1,0 +1,214 @@
+// One city for everybody online: traffic, people on foot, animals, police, buses and the time of day are the same for all.
+// Every vehicle and person is moved by exactly one player's game, its owner. A few times a second the owner tells the players
+// close by where it is, and their games show it (a "guest", .net = number of the owner + 1). Who is much closer, hits it or gets in
+// becomes the new owner; each change raises its version, and the highest version counts. Parked vehicles and visitors who
+// stand at a famous place are the same everywhere by themselves and are only told about once something happened to them.
+(function () {
+  const G = window.G, W = G.W, V = G.Veh, L = G.Life, T = G.Traffic, P = G.Phys, R = G.R, N = G.Net, S = G.Bus, pl = G.Player, hyp = Math.hypot, cl = G.clamp, PI = Math.PI;
+  const X = (G.Share = { on: 0, sec: 0, mates: [], hold: 0, off: null, cars: new Map(), men: new Map(), holes: [], took: 0, lost: 0, sent: 0 });
+  const REACH = 620, SEE = 280, WALK = 130, KIND = Object.keys(V.D), BODY = ['man', 'woman', 'turban', 'hero', 'cop', 'commando', 'guard', 'cow', 'dog', 'goat', 'camel', 'peacock'], BEAST = { cow: 1, dog: 1, goat: 1, camel: 1, peacock: 1 };
+  const ITEM = [null, 'lathi', 'gun', 'rifle', 'phone', 'snack', 'bat', 'talwar', 'pump', 'smg'], TEAM = [0, 'cop', 'goon'];
+  const SIG = (() => { let h = 7; for (const c of KIND.join() + BODY.join() + ITEM.join()) h = (h * 31 + c.charCodeAt(0)) & 0xffffff; return h & 255; })(); // another game version has other lists: do not mix them
+  // what a vehicle is doing
+  const DRIVER = 1, RAIL = 2, PARKED = 4, DEAD = 8, SIREN = 16, BRAKE = 32, FIRE = 64, SMOKE = 128, BUSY = 256, LOCKED = 512, HIDDEN = 1024, COP = 2048, HORN = 4096, DOORS = 8192, QUIET = 16384, HOT = 32768;
+  // and a person
+  const DOWN = 1, GONE = 2, WORK = 4, HID = 8, AWAY = 16;
+  const at = { x: 0, y: 0, a: 0, z: 0 }, ms = () => performance.now() - (X.off || 0), me = () => N.id, beats = (va, oa, vb, ob) => { const d = (va - vb) & 255; return d ? d < 128 : oa < ob; };
+  const looks = new Map(), tomb = new Map(); let gen = 1, cnt = (Math.random() * 1024) | 0, joinT = -1e9, tM = 0, tR = 0, tE = 0, tP = 0, pings = 0, ring = 0, leaving = 0, best = 1e9;
+  const idFor = (M) => { for (let i = 0; i < 1024; i++) { const n = (me() << 10) | (cnt = (cnt + 1) & 1023); if (!M.has(n) && !tomb.has(n)) return n; } return 0; };
+  const active = (q) => q.wT !== undefined && ms() - q.wT < 1700;
+
+  // ---------------------------------------------------------------- one clock
+  // the server tells the time; half of the way there and back is taken off
+  X.word = (o) => {
+    if (o.t === 'in') { if (o.now) { X.off = performance.now() - o.now; best = 1e9; } joinT = ms(); pings = 0; tP = 0; }
+    else if (o.t === 'p') { const t = performance.now(), r = t - o.c; if (r < best + 15) { best = Math.min(best, r); X.off = t - (o.now + r / 2); } best += 2; X.rtt = r; }
+    else if (o.t === 'ev') heard(o);
+  };
+  const ease = (v, to, dt, far) => (Math.abs(to - v) > far ? to : v + (to - v) * Math.min(1, dt));
+  const clock = (dt) => {
+    const s = ms() / 1000; X.sec = ease(X.sec + dt, s, dt, 0.7);
+    let d = ((X.sec / 75) % 24) - G.tod; d -= Math.round(d / 24) * 24; if (Math.abs(d) < 0.02) G.tod += d; else G.tod += Math.sign(d) * Math.min(Math.abs(d), Math.max(0.6, Math.abs(d) * 2.5) * dt); // after joining, the sun moves quickly to its place
+    if (G.tod < 0) G.tod += 24; if (G.tod >= 24) G.tod -= 24; G.day = 1 + (Math.floor(X.sec / 1800) % 7);
+  };
+  // the clock of the buses and of the far traffic
+  X.run = (c, dt) => { const to = X.sec % 1e6; return Math.abs(to - c) > 2 ? to : c + dt + (to - c - dt) * Math.min(1, dt); };
+  X.storm = () => { const b = Math.floor(X.sec / 600), h = Math.imul(b ^ 0x5bd1e995, 0x9e3779b1) >>> 0; return h % 100 < 28 && X.sec % 600 < 75 ? 1 : 0; };
+
+  // ---------------------------------------------------------------- the other players
+  X.near = (x, y, r) => { for (const q of X.mates) if (Math.abs(q.x - x) < r && Math.abs(q.y - y) < r && hyp(q.x - x, q.y - y) < r) return true; return false; };
+  X.wait = () => X.on && ms() < X.hold;
+  // is somebody with a lower number close by? Then his game starts the check points and thieves
+  X.second = (r) => { if (X.on) for (const q of X.mates) if (q.i < me() && hyp(q.x - G.cx, q.y - G.cy) < r) return true; return false; };
+  const meet = () => {
+    X.mates.length = 0; X.holes.length = 0; X.gap = 0; X.reach = 0;
+    for (const q of N.all.values()) {
+      if (q.x === undefined) continue; const d = hyp(q.x - G.cx, q.y - G.cy); if (d < REACH) { X.reach = 1; if (!q.rn) { q.rn = 1; gen++; } if (d < 540) X.gap = 1; } else if (d > 700) q.rn = 0;
+      if (active(q)) { X.mates.push(q); X.holes.push([q.x, q.y, q.ri || 90]); }
+    }
+  };
+  // how often do the others need a block from me? (seconds, 0 = not at all)
+  X.every = () => (!X.on || !X.reach || G.state !== 'play' ? 0 : X.gap ? 0.2 : 1);
+
+  // ---------------------------------------------------------------- taking over
+  const ownerOf = (v) => N.all.get(v.net - 1), stale = (v) => { const q = ownerOf(v); return v.orphan || !q || !active(q); };
+  const along = (v) => { const c = Math.cos(v.a), s = Math.sin(v.a), ok = (e) => { W.edgeAt(e * 2, W.projectS(e, v.x, v.y), at); return Math.abs(Math.cos(at.a) * c + Math.sin(at.a) * s) > 0.75; }; return W.nearestEdge(v.x, v.y, 25, (e) => T.fits(v.d, e) && ok(e)) || W.nearestEdge(v.x, v.y, 25, (e) => T.fits(v.d, e)); };
+  const onLane = (v) => {
+    const ne = along(v); if (!ne) return false; const one = W.rFlags[W.eWay[ne.e]] & 1, len = W.eLen[ne.e]; W.edgeAt(ne.e * 2, ne.s, at); const back = !one && Math.cos(v.a - at.a) < 0, he = ne.e * 2 + (back ? 1 : 0), s = back ? len - ne.s : ne.s;
+    W.edgeAt(he, s, at); const l = (v.y - at.y) * Math.cos(at.a) - (v.x - at.x) * Math.sin(at.a), hi = T.lane(ne.e, 0, v.d), lo = T.lane(ne.e, 1, v.d), x = v.x, y = v.y, z = v.z, a = v.a, f = Math.max(0, v.fwd); v.join = 1; v.rail = 0; T.onRail(v, he, s, hi - lo > 0.1 ? cl((hi - l) / (hi - lo), 0, 1) : T.place(v.d)); v.x = x; v.y = y; v.z = z; v.a = a; v.fwd = f; return true;
+  };
+  // this vehicle or person is moved by my game from now on. false: its owner needs it (a chase, a mission)
+  X.take = (v, force) => {
+    if (!v.net) return true; if (v.busy && !force && !stale(v)) return false; const car = !!v.d; v.ver = (v.ver + 1) & 255; v.net = 0; v.s = null; v.busy = 0; v.orphan = 0; v.ex = v.ey = v.ez = v.ea = 0; v.keep = 0; X.took++; if (!v.inl) { (car ? V : L).list.push(v); v.inl = 1; }
+    if (car) {
+      v.locked = 0; v.vx = Math.cos(v.a) * v.fwd; v.vy = Math.sin(v.a) * v.fwd; v.yr = 0; v.kill = 0; v.fire = v.fire > 0 ? 2.5 : 0; v.ctl = { thr: 0, steer: 0, hb: 0 }; const was = v.fl || 0;
+      if (v.bl) { if (!S.own(v)) { v.bl = null; v.keep = 0; v.rail = 0; v.loose = 1; } return true; }
+      if (v.dead || v.parked || !v.driver) { v.rail = 0; if (v.dead) v.deadT = 30; return true; }
+      if (was & RAIL ? !onLane(v) : true) { v.rail = 0; v.loose = 0.8; } if (v.cop) v.siren = was & BUSY ? 0 : v.siren;
+    } else {
+      p2(v);
+    }
+    return true;
+  };
+  const p2 = (p) => {
+    p.st = p.fl & GONE ? 'dead' : p.fl & DOWN ? 'down' : 'idle'; p.kx = p.ky = p.vz = 0; p.pose = 0; if (p.st === 'dead') { p.t = 10; return; } if (p.st === 'down') { p.t = 1.2; return; } if (p.stop) { p.t = 1e9; return; }
+    if (p.v > 3 && !p.team) { p.st = 'flee'; p.fa = p.a; p.fx = p.x; p.fy = p.y; p.t = 3; return; } if (p.key !== undefined) { p.fixed = 1; p.t = 1e9; return; }
+    const ne = W.nearestEdge(p.x, p.y, 30); if (!ne) { p.t = 1e9; return; } if (p.v < 0.3 && !p.sp) { p.t = 6 + Math.random() * 30; p.home = [ne.e, ne.s]; return; }
+    W.edgeAt(ne.e * 2, ne.s, at); const dir = Math.cos(p.a - at.a) < 0 ? 1 : 0; if (dir) at.a += PI; const l = (p.y - at.y) * Math.cos(at.a) - (p.x - at.x) * Math.sin(at.a); L.onEdge(p, ne.e, ne.s, dir, l < 0 ? -1 : 1); p.off = cl(l, -W.edgeWidth(ne.e) / 2 - 1.6, W.edgeWidth(ne.e) / 2 + 1.6); if (p.sp) { p.wait = p.v < 0.1; p.t = 3 + Math.random() * 8; }
+  };
+  // somebody else moves it now
+  const give = (v, o) => {
+    v.net = o + 1; v.orphan = 0; v.miss = 0; v.s = null; v.inl = 1; X.lost++; if (!v.d) { v.board = 0; v.think = null; v.goal = null; v.keep = 0; return; }
+    if (v.isPlayer) { pl.leave(true); G.HUD.toast('Another player was faster'); } T.offRail(v); v.ai = null; v.nav = null; v.loose = v.hot = v.keep = v.kill = v.cop2 = v.unit = v.block = v.stay = 0; if (v.bl) S.lend(v);
+  };
+  const out = (v) => { const Q = (v.d ? V : L).list, i = Q.indexOf(v); if (i >= 0) Q.splice(i, 1); v.inl = 0; };
+  const forget = (v) => { out(v); (v.d ? X.cars : X.men).delete(v.nid); v.gone = 1; if (v.d && v.bl) S.lost(v); if (!v.d && v.key !== undefined) L.seen.delete(v.key); };
+  const bury = (id, ver, o, man, mine) => tomb.set(id, { ver, o, man, mine, t: ms() });
+  // the game removes something that another player moves (V.remove, L.remove): it is gone for everybody
+  X.erase = (v) => { const man = !v.d; bury(v.nid, (v.ver + 1) & 255, me(), man, 1); forget(v); };
+
+  // ---------------------------------------------------------------- sending
+  const buf = new ArrayBuffer(6100), dv = new DataView(buf), u8 = new Uint8Array(buf); let p = 0;
+  const w8 = (n) => { dv.setUint8(p++, cl(Math.round(n), 0, 255)); }, i8 = (n) => { dv.setInt8(p++, cl(Math.round(n), -127, 127)); }, w16 = (n) => { dv.setUint16(p, cl(Math.round(n), 0, 65535), true); p += 2; }, i16 = (n) => { dv.setInt16(p, cl(Math.round(n), -32767, 32767), true); p += 2; }, turn = (a) => (((a % (2 * PI)) + 2 * PI) % (2 * PI)) / (2 * PI), col = (c) => { for (let i = 0; i < 3; i++) w8((c ? c[i] : 0.5) * 255); }, who = (d) => { w8(d ? Math.max(0, BODY.indexOf(d.m)) : 255); col(d && d.c1); col(d && d.c2); };
+  // a parked vehicle or visitor nobody has touched is the same in every game
+  const still = (v) => v.pkey && v.parked && !v.hot && !v.dead && !v.fire && v.hp >= v.d.hp && v.x === v.px && v.y === v.py, calm = (q) => q.key !== undefined && q.st === 'idle' && q.hp >= q.hp0 && hyp(q.x - q.x0, q.y - q.y0) < 0.4;
+  const mark = (v, M) => { if (!v.nid) { v.nid = idFor(M); v.ver = v.ver || 0; v.lg = 0; } if (M.get(v.nid) !== v) M.set(v.nid, v); };
+  const carLook = (v) => { w16(v.nid); w8(0); w8(KIND.indexOf(v.id)); col(v.col); col(v.c2); dv.setUint32(p, v.pkey || 0, true); p += 4; dv.setFloat64(p, v.bk || 0, true); p += 8; const b = v.bl && !v.bl.job && v.bl.slot ? v.bl : null; w8(b ? S.lines.indexOf(b.line) : 255); w8(b ? b.line.slots.indexOf(b.slot) : 0); w16(b ? b.i : 0); who(v.driver); const n = Math.min(3, v.pass.length); w8(n); for (let i = 0; i < n; i++) who(v.pass[i]); v.l0 = v.driver; v.l1 = v.col; v.l2 = v.pass.length; v.lg = gen; };
+  const manLook = (q) => { w16(q.nid); w8(1); who(q); w8(Math.max(0, TEAM.indexOf(q.team || 0))); w16(q.key === undefined ? 65535 : q.key); w16(q.stop ? S.stops.indexOf(q.stop) : 65535); q.lg = gen; };
+  const fx = []; X.fx = (k, x, y, z, a, e, n) => { if (X.on && X.reach && fx.length < 14) fx.push([k, x, y, z, a, e, n]); };
+  // the block behind my position: everything that my game moves
+  X.pack = () => {
+    const now = ms(), C = [], M = [], K = [], bx = Math.round(G.cx), by = Math.round(G.cy), fresh = now - joinT < 1000, reachOf = (x, y, r) => { for (const q of N.all.values()) if (q.rn && hyp(q.x - x, q.y - y) < r) return true; return false; };
+    if (!fresh) {
+      for (const v of V.list) { if (v.net || v.gone || C.length > 130 || Math.abs(v.x - bx) > 640 || Math.abs(v.y - by) > 640) continue; const hid = v.isPlayer || (v.bl && v.bl.mine); if (hid ? !v.nid : still(v) || !reachOf(v.x, v.y, 560)) continue; mark(v, X.cars); if (hid && !v.hid) v.ver = (v.ver + 1) & 255; if (!hid && v.hid) { v.ver = (v.ver + 1) & 255; v.lg = 0; } v.hid = hid ? 1 : 0; C.push(v); }
+      for (const q of L.list) { if (q.net || q.gone || M.length > 60 || q.who || (q.god && q.fixed) || calm(q) || !reachOf(q.x, q.y, 165) || Math.abs(q.x - bx) > 640 || Math.abs(q.y - by) > 640) continue; mark(q, X.men); M.push(q); }
+      for (const v of C) if (!v.hid && K.length < 22 && (v.lg !== gen || v.l0 !== v.driver || v.l1 !== v.col || v.l2 !== v.pass.length)) K.push(v); for (const q of M) if (K.length < 34 && q.lg !== gen) K.push(q); const n = C.length + M.length; for (let i = 0; i < 3 && n; i++) { ring = (ring + 1) % n; const e = ring < C.length ? C[ring] : M[ring - C.length]; if (!e.hid && !K.includes(e)) K.push(e); }
+    }
+    const things = []; for (const b of G.Police.blocks) { for (const q of b.bars) things.push([1, q]); if (b.sp) things.push([2, b.sp]); } if (G.Patrol && G.Patrol.ev && G.Patrol.ev.bars) for (const q of G.Patrol.ev.bars) things.push([1, q]); const h = G.Heli.on, dead = []; for (const [id, t] of tomb) if (t.mine && now - t.t < 3000) dead.push([id, t]);
+    p = 0; w8(1); w8(SIG); w8((leaving > now ? 1 : 0) | (h ? 2 : 0)); w8((G.Far.RI || 90) / 2); dv.setUint32(p, now % 4294967296, true); p += 4; dv.setFloat32(p, bx, true); p += 4; dv.setFloat32(p, by, true); p += 4; const p0 = p; p += 6; const P1 = (x, y, z) => { i16((x - bx) * 50); i16((y - by) * 50); w16(z * 100); };
+    let nK = 0; for (const e of K) { if (p > 2000) break; if (e.d) carLook(e); else manLook(e); nK++; }
+    let nC = 0; for (const [id, t] of dead) if (!t.man && p < 4400) { w16(id); w8(t.ver); P1(bx, by, 0); w16(0); i8(0); i8(0); i8(0); i8(0); w16(HIDDEN); nC++; }
+    for (const v of C) { if (p > 4700) break; const b = v.bl, busy = v.cop2 || v.script || v.block || v.stay || v.isPlayer || (v.keep && !b) || (b && (b.job || b.mine)); w16(v.nid); w8(v.ver); P1(v.x, v.y, v.z); w16(turn(v.a) * 65535); i8((v.pitch / 1.5) * 127); i8(((v.d.two ? v.lean : v.roll) / 1.5) * 127); i8((v.rail ? v.fwd : V.speed(v) * (v.fwd < 0 ? -1 : 1)) * 2.8); i8(v.steer * 120);
+      w16((v.driver ? DRIVER : 0) | (v.rail ? RAIL : 0) | (v.parked ? PARKED : 0) | (v.dead ? DEAD : 0) | (v.siren ? SIREN : 0) | (v.brake ? BRAKE : 0) | (v.fire > 0 ? FIRE : 0) | (v.hp < v.d.hp * 0.35 ? SMOKE : 0) | (busy ? BUSY : 0) | (v.mine || v.script || v.locked || (v.keep && !b && !v.cop2) ? LOCKED : 0) | (v.hid ? HIDDEN : 0) | (v.cop ? COP : 0) | (v.horn > 0 ? HORN : 0) | (b && b.open > 0.4 ? DOORS : 0) | (v.quiet ? QUIET : 0) | (!v.rail && v.hot ? HOT : 0)); nC++; }
+    let nM = 0; for (const [id, t] of dead) if (t.man && p < 5400) { w16(id); w8(t.ver); P1(bx, by, 0); w8(0); w8(0); w8(0); i8(0); w8(0); w8(HID); nM++; }
+    for (const q of M) { if (p > 5550) break; const work = q.team === 'goon' || q.keep || /^(cop|fight|goto|call|held)$/.test(q.st); w16(q.nid); w8(q.ver); P1(q.x, q.y, q.z); w8(turn(q.a) * 255); w8(q.v * 25); w8(q.pose * 10); i8((q.pitch / PI) * 127); w8(Math.max(0, ITEM.indexOf(q.item || null))); w8((q.st === 'down' ? DOWN : 0) | (q.st === 'dead' ? GONE : 0) | (work ? WORK : 0) | (q.kn > 0.5 ? AWAY : 0)); nM++; }
+    let nF = 0; for (const f of fx.splice(0)) { if (p > 5800) break; w8(f[0]); P1(f[1], f[2], f[3]); w8(turn(f[4]) * 255); i8((f[5] / 1.6) * 127); w8(f[6]); nF++; }
+    let nT = 0; for (const [k, q] of things.slice(0, 14)) { if (p > 5950) break; w8(k); P1(q.x, q.y, q.z); w8(turn(q.a) * 255); w8(k === 1 ? turn(q.r) * 255 : q.w * 10); nT++; }
+    if (h) { P1(h.x, h.y, h.z); w8(turn(h.a) * 255); i8(h.pitch * 100); i8(h.roll * 100); P1(h.lx, h.ly, 0); }
+    const end = p; p = p0; w8(nK); w8(nC); w8(nM); w8(nF); w8(nT); w8(0); p = end; X.sent += end; X.size = end; return u8.subarray(0, end);
+  };
+
+  // ---------------------------------------------------------------- receiving
+  const rcol = (o) => [u(o), u(o + 1), u(o + 2)]; let D = null; const u = (o) => D.getUint8(o) / 255, person = (o) => { const m = D.getUint8(o); return m === 255 ? null : { m: BODY[m] || 'man', c1: rcol(o + 1), c2: rcol(o + 4) }; };
+  const slide = (v, x, y, z, a) => { const dx = x - v.x, dy = y - v.y; if (dx * dx + dy * dy > 144) { v.ex = v.ey = v.ez = v.ea = 0; return; } v.ex = x - v.x; v.ey = y - v.y; v.ez = cl(z - v.z, -2, 2); v.ea = G.angDiff(v.a, a); };
+  // a new report about a guest: go on from where it is shown now, the difference fades away
+  const report = (v, s) => { const x = v.x, y = v.y, z = v.z, a = v.a, o = v.s, first = !o && !v.inl; const k = o ? (s.t - o.t) / 1000 : 0; if (o && k <= 0) return; s.yr = s.acc = s.vz = s.dx = s.dy = 0; if (o && k < 1.6) { s.yr = cl(G.angDiff(o.a, s.a) / k, -1.6, 1.6); s.acc = cl((s.v - o.v) / k, -7, 4); s.vz = cl((s.z - o.z) / k, -12, 6); s.dx = (s.x - o.x) / k; s.dy = (s.y - o.y) / k; } v.s = s; guess(v, ms()); if (first) v.ex = v.ey = v.ez = v.ea = 0; else slide(v, x, y, z, a); };
+  // where is it now? Its report is some tenths of a second old
+  const guess = (v, now) => {
+    const s = v.s, h = cl((now - s.t) / 1000, -0.15, 1.3); if (s.free) { const q = Math.min(h, 0.45); v.x = s.x + s.dx * q; v.y = s.y + s.dy * q; v.z = s.z + s.vz * Math.min(q, 0.25); v.a = s.a + s.yr * q; v.gv = s.v; return; }
+    let sp = s.v, d; if (s.acc < 0 && s.v > 0) { const q = Math.min(h, s.v / -s.acc); d = s.v * q + (s.acc * q * q) / 2; sp = s.v + s.acc * q; } else { const q = Math.min(h, 0.6); d = s.v * h + (s.acc * q * q) / 2; sp = s.v + s.acc * q; } const w = s.yr * cl(h, 0, 0.55), m = s.a + w / 2; v.x = s.x + Math.cos(m) * d; v.y = s.y + Math.sin(m) * d; v.z = s.z + s.vz * cl(h, 0, 0.5); v.a = s.a + w; v.gv = sp;
+  };
+  const newCar = (id, k, o, s, f) => {
+    if (k.pkey) for (const b of V.list) if (b.pkey === k.pkey && !b.net) { if (b.isPlayer) return null; if (b.nid) X.cars.delete(b.nid); out(b); b.gone = 1; break; } // the same parked car in my game
+    if (k.bk) { G.Far.given.add(k.bk); for (const b of V.list) if (b.bk === k.bk && !b.net && !b.isPlayer && !b.keep && o < me()) { if (b.nid) X.cars.delete(b.nid); out(b); b.gone = 1; break; } }
+    const v = V.make(k.id, s.x, s.y, s.a, { kind: k.id, col: k.col, c2: k.c2, z: s.z }); V.list.pop(); Object.assign(v, { nid: id, net: o + 1, driver: k.driver, pass: k.pass, pkey: k.pkey, bk: k.bk, inl: 0 }); if (k.pkey) T.pkeys.set(k.pkey, v); if (k.line < S.lines.length) { const l = S.lines[k.line], sl = l.slots[k.slot]; if (sl) { if (sl.v && !sl.v.net && sl.v !== (pl.ride && pl.ride.v) && o < me()) S.drop(sl.v); S.host(v, l, sl, k.i); } } X.cars.set(id, v); return v;
+  };
+  const newMan = (id, k, o, s) => {
+    if (k.key !== undefined) { for (const b of L.list) if (b.key === k.key && !b.net) { if (b.nid) X.men.delete(b.nid); out(b); b.gone = 1; break; } L.seen.add(k.key); } const sp = BEAST[k.m] ? k.m : 0;
+    const q = { nid: id, net: o + 1, x: s.x, y: s.y, z: s.z, a: s.a, m: k.m, c1: k.c1, c2: k.c2, hp: k.team === 'cop' ? 75 : k.m === 'cow' ? 120 : k.m === 'camel' ? 150 : 40, st: 'idle', v: 0, vx: 0, vy: 0, vz: 0, ph: Math.random() * 6, amp: 0, pose: 0, pitch: 0, t: 9, walk: 1.1 + (id % 7) * 0.08, r: sp === 'cow' ? 0.6 : sp === 'camel' ? 0.8 : sp ? 0.25 : 0.3, cd: 0, head: 0, sp, inl: 0, uid: 1 }; if (k.team) q.team = k.team; if (k.team === 'cop') q.beat = 1; if (k.key !== undefined) { q.key = k.key; q.fixed = 1; q.x0 = q.y0 = -1e9; q.hp0 = q.hp; } if (k.stop < S.stops.length) { q.stop = S.stops[k.stop]; q.stop.wait.push(q); } X.men.set(id, q); return q;
+  };
+  // who has it? true: this report counts
+  const settle = (M, id, ver, o, hid, seq) => {
+    const g = tomb.get(id); if (g) { if (!beats(ver, o, g.ver, g.o)) return null; if (!hid) tomb.delete(id); } const v = M.get(id);
+    if (v) { const own = v.net ? v.net - 1 : me(); if (own !== o && !beats(ver, o, v.ver, own) && !(v.net && stale(v) && ver === v.ver)) return null; if (own === o && ((ver - v.ver) & 255) > 127) return null; if (hid) { if (v.isPlayer) give(v, o); if (!v.d || v !== (pl.ride && pl.ride.v)) forget(v); bury(id, ver, o, !v.d); return null; } if (!v.net) give(v, o); else v.net = o + 1; v.ver = ver; v.seq = seq; v.miss = 0; v.orphan = 0; return v; }
+    if (hid) { bury(id, ver, o, M === X.men); return null; } return 0;
+  };
+  X.hear = (i, view, o, len) => {
+    const q = N.all.get(i); if (!q || !X.on || len < 26) return; D = view; const end = o + len; if (D.getUint8(o) !== 1 || D.getUint8(o + 1) !== SIG) return; const f0 = D.getUint8(o + 2), now = ms(); let t = D.getUint32(o + 4, true); t = now + ((((t - (now % 4294967296) + 2147483648) % 4294967296) + 4294967296) % 4294967296) - 2147483648; if (t > now + 400) t = now; if (q.wst !== undefined && t <= q.wst) return; const first = q.wT === undefined; q.wst = t; q.wT = now; q.ri = D.getUint8(o + 3) * 2; q.seq = (q.seq || 0) + 1;
+    if (first) { meet(); if (now - joinT < 8000 && hyp(q.x - G.cx, q.y - G.cy) < 330) purge(q); } const bx = D.getFloat32(o + 8, true), by = D.getFloat32(o + 12, true), [nK, nC, nM, nF, nT] = [0, 1, 2, 3, 4].map((k) => D.getUint8(o + 16 + k)); let c = o + 22; if (!Number.isFinite(bx + by)) return; const X1 = (k) => bx + D.getInt16(k, true) / 50, Y1 = (k) => by + D.getInt16(k + 2, true) / 50, Z1 = (k) => D.getUint16(k + 4, true) / 100;
+    for (let n = 0; n < nK && c + 10 < end; n++) { const id = D.getUint16(c, true); if (D.getUint8(c + 2) === 0) { const k = { id: KIND[D.getUint8(c + 3)] || 'swift', col: rcol(c + 4), c2: rcol(c + 7), pkey: D.getUint32(c + 10, true), bk: D.getFloat64(c + 14, true), line: D.getUint8(c + 22), slot: D.getUint8(c + 23), i: D.getUint16(c + 24, true), driver: person(c + 26), pass: [] }; const m = Math.min(3, D.getUint8(c + 33)); c += 34; for (let j = 0; j < m; j++, c += 7) { const w = person(c); if (w) k.pass.push(w); } looks.set(id, k); const v = X.cars.get(id); if (v && v.net === i + 1) { v.col = k.col; v.c2 = k.c2; v.driver = k.driver; v.pass = k.pass; } }
+      else { const k = Object.assign(person(c + 3) || { m: 'man', c1: [0.5, 0.5, 0.5], c2: [0.5, 0.5, 0.5] }, { team: TEAM[D.getUint8(c + 10)] || 0, key: D.getUint16(c + 11, true), stop: D.getUint16(c + 13, true) }); if (k.key === 65535) k.key = undefined; c += 15; looks.set(id + 65536, k); } }
+    for (let n = 0; n < nC && c + 17 <= end; n++, c += 17) { const id = D.getUint16(c, true), ver = D.getUint8(c + 2), f = D.getUint16(c + 15, true); let v = settle(X.cars, id, ver, i, f & HIDDEN, q.seq); if (v === null) continue; const s = { t, x: X1(c + 3), y: Y1(c + 3), z: Z1(c + 3), a: (D.getUint16(c + 9, true) / 65535) * 2 * PI, p: (D.getInt8(c + 11) / 127) * 1.5, r: (D.getInt8(c + 12) / 127) * 1.5, v: D.getInt8(c + 13) / 2.8, h: D.getInt8(c + 14) / 120, free: !(f & RAIL) }; if (v === 0) { const k = looks.get(id); if (!k) { X.blind = (X.blind || 0) + 1; continue; } v = newCar(id, k, i, s, f); if (!v) continue; v.ver = ver; v.seq = q.seq; } carNow(v, f); report(v, s); }
+    for (let n = 0; n < nM && c + 15 <= end; n++, c += 15) { const id = D.getUint16(c, true), ver = D.getUint8(c + 2), f = D.getUint8(c + 14); let v = settle(X.men, id, ver, i, f & HID, q.seq); if (v === null) continue; const s = { t, x: X1(c + 3), y: Y1(c + 3), z: Z1(c + 3), a: (D.getUint8(c + 9) / 255) * 2 * PI, v: D.getUint8(c + 10) / 25 }; if (v === 0) { const k = looks.get(id + 65536); if (!k) continue; v = newMan(id, k, i, s); v.ver = ver; v.seq = q.seq; } v.fl = f; v.busy = f & WORK ? 1 : 0; v.pose = D.getUint8(c + 11) / 10; v.gp = (D.getInt8(c + 12) / 127) * PI; v.item = ITEM[D.getUint8(c + 13)] || null; v.kn = f & AWAY ? 1 : 0; v.st = f & GONE ? 'dead' : f & DOWN ? 'down' : 'guest'; if (v.stop) v.st = v.st === 'guest' ? 'idle' : v.st; report(v, s); }
+    for (let n = 0; n < nF && c + 10 <= end; n++, c += 10) show(D.getUint8(c), X1(c + 1), Y1(c + 1), Z1(c + 1), (D.getUint8(c + 7) / 255) * 2 * PI, (D.getInt8(c + 8) / 127) * 1.6, D.getUint8(c + 9));
+    q.things = []; for (let n = 0; n < nT && c + 9 <= end; n++, c += 9) q.things.push([D.getUint8(c), X1(c + 1), Y1(c + 1), Z1(c + 1), (D.getUint8(c + 7) / 255) * 2 * PI, D.getUint8(c + 8)]);
+    if (f0 & 2 && c + 15 <= end) { const h = q.heli || (q.heli = { rot: 0, vx: 0, vy: 0, vz: 0, x: X1(c), y: Y1(c), z: Z1(c), a: 0, pitch: 0, roll: 0, d: { h: 2.6 } }); const s = { x: X1(c), y: Y1(c), z: Z1(c), a: (D.getUint8(c + 6) / 255) * 2 * PI, p: D.getInt8(c + 7) / 100, r: D.getInt8(c + 8) / 100, lx: X1(c + 9), ly: Y1(c + 9), t }; if (h.s && t > h.s.t) { const k = (t - h.s.t) / 1000; h.vx = (s.x - h.s.x) / k; h.vy = (s.y - h.s.y) / k; h.vz = (s.z - h.s.z) / k; } else { h.lx = s.lx; h.ly = s.ly; } h.s = s; } else q.heli = null;
+    // no longer in the list: gone, or its owner went far away and somebody else takes over
+    for (const M of [X.cars, X.men]) for (const v of M.values()) if (v.net === i + 1 && v.seq !== q.seq) { if (f0 & 1) v.orphan = 1; else if (!v.miss) v.miss = now; }
+  };
+  const carNow = (v, f) => { const w = v.fl || 0; v.fl = f; v.parked = f & PARKED ? 1 : 0; v.rail = v.parked ? 0 : 2; v.siren = f & SIREN ? 1 : 0; v.quiet = f & QUIET ? 1 : 0; v.brake = f & BRAKE ? 1 : 0; v.busy = f & BUSY ? 1 : 0; v.locked = f & LOCKED ? 1 : 0; v.cop = f & COP ? 1 : 0; v.fire = f & FIRE ? 9 : 0; if (f & SMOKE) v.hp = Math.min(v.hp, v.d.hp * 0.3); if (f & DEAD && !v.dead) { v.dead = 1; v.col = [0.1, 0.1, 0.1]; v.c2 = [0.12, 0.11, 0.1]; } if (v.dead) v.deadT = 30; if (f & HORN && !(w & HORN) && v.inl) { v.horn = 0.5; G.Snd && G.Snd.horn(v); } if (v.bl) v.bl.door = f & DOORS ? 1 : 0; };
+  // shots and explosions of the others: to see and hear, they do not hurt
+  const show = (k, x, y, z, a, e, n) => { if (k === 3) return G.FX.boom(x, y, z, n / 10, 0, 'net'); const c = Math.cos(e), dx = Math.cos(a) * c, dy = Math.sin(a) * c, dz = Math.sin(e); G.FX.muzzle(x + dx * 0.8, y + dy * 0.8, z, a); boot.tracer(x, y, z, dx, dy, dz, n); G.Snd && boot.gun.call(G.Snd, k === 2 ? 'ak' : 'pistol', x, y, z); };
+  const boot = { tracer: G.FX.tracer, boom: G.FX.boom, gun: G.Snd && G.Snd.gun }; let last = 1; const RIFLE = { ak: 1, smg: 1, rifle: 1, carbine: 1 };
+  if (boot.gun) G.Snd.gun = function (k, x, y, z) { last = RIFLE[k] ? 2 : 1; return boot.gun.call(this, k, x, y, z); };
+  G.FX.tracer = (x, y, z, dx, dy, dz, l) => { boot.tracer(x, y, z, dx, dy, dz, l); X.fx(last, x, y, z, Math.atan2(dy, dx), Math.asin(cl(dz, -1, 1)), l); };
+  G.FX.boom = (x, y, z, r, dmg, by) => { boot.boom(x, y, z, r, dmg, by); if (by !== 'net') X.fx(3, x, y, z, 0, 0, r * 10); };
+  // I have just come to a place where others already are: their traffic counts, mine goes
+  const purge = (q) => { for (const v of V.list.slice()) if (!v.net && !v.keep && !v.isPlayer && !v.pkey && !v.mine && hyp(v.x - q.x, v.y - q.y) < 320) { if (v.nid) X.cars.delete(v.nid); V.remove(v); } for (const m of L.list.slice()) if (!m.net && !m.keep && !m.fixed && hyp(m.x - q.x, m.y - q.y) < 200) { if (m.nid) X.men.delete(m.nid); L.remove(m); } for (const v of S.real.slice()) if (!(v.bl && (v.bl.mine || v.bl.job))) S.drop(v); X.hold = ms() + 1300; };
+  // before a jump to another place: what the others still see stays for them
+  X.leave = () => { if (X.on) { leaving = ms() + 2500; X.hold = ms() + 1500; } };
+  X.arrive = () => { if (X.on) { meet(); if (X.near(G.cx, G.cy, 330)) { X.hold = ms() + 1300; return true; } } return false; };
+
+  // ---------------------------------------------------------------- hits on things that somebody else needs himself
+  const post = new Map(); X.ev = (v, k, ...a) => { const o = v.net - 1; if (o < 0) return; const Q = post.get(o) || post.set(o, []).get(o), old = Q.find((e) => e[0] === k && e[1] === v.nid); if (old) { if (k === 2) { old[2] += a[0]; old[3] += a[1]; old[4] += a[2]; old[5] += a[3]; } else old[2] += a[0]; } else if (Q.length < 10) Q.push([k, v.nid, ...a]); };
+  const mail = () => { for (const [o, Q] of post) { if (Q.length) N.say({ t: 'ev', to: o, a: Q.map((e) => e.map((n) => Math.round(n * 100) / 100)) }); post.delete(o); } };
+  const heard = (o) => { if (!Array.isArray(o.a)) return; for (const [k, id, ...a] of o.a) { if (k === 3) { const m = X.men.get(id); if (m && !m.net) L.hit(m, cl(a[0], 0, 200), a[1], a[2], 0, cl(a[3] || 0, 0, 15)); continue; } const v = X.cars.get(id); if (!v || v.net || v.isPlayer) continue; if (k === 1) V.hurt(v, cl(a[0], 0, 200), 0); else if (k === 2) { if (v.rail) { v.vx = Math.cos(v.a) * v.fwd; v.vy = Math.sin(v.a) * v.fwd; v.rail = 0; v.ai = null; v.loose = 1.5; } if (v.parked) v.parked = 0; v.hot = 2; v.still = 0; v.vx += cl(a[0], -25, 25); v.vy += cl(a[1], -25, 25); v.yr = cl((v.yr || 0) + a[2], -4, 4); if (a[3] > 0) V.hurt(v, cl(a[3], 0, 200), 0); } } };
+  // my vehicle a touches b, which another player moves: I bounce off, he is told about the push
+  X.bump = (a, b, deep, nx, ny, qa, qb) => {
+    if (deep > 1.3) return; a.x -= nx * deep; a.y -= ny * deep; const ma = a.d.m, mb = b.d.m, ca = Math.cos(a.a), sa = Math.sin(a.a), ka = a.d.T.k2, ax = ca * qa + nx * a.d.cr, ay = sa * qa + ny * a.d.cr, wa = a.yr || 0, rv = (b.vx - a.vx + wa * ay) * nx + (b.vy - a.vy - wa * ax) * ny; a.hot = 2; if (rv >= 0) return; const na = ax * ny - ay * nx, J = (-1.15 * rv) / (1 / ma + 1 / mb + (na * na) / (ma * ka)); a.vx -= (J / ma) * nx; a.vy -= (J / ma) * ny; a.yr = cl(wa - (na * J) / (ma * ka), -4, 4);
+    const im = -rv, t = ma + mb, hurt = im > 2.5 ? (im - 2) * 2.2 : 0; if (hurt) { V.hurt(a, hurt * (mb / t) * 1.4); G.Snd && G.Snd.crash(a, Math.min(1, im / 14)); G.FX.sparks(a.x + ax, a.y + ay, a.z + 0.5, im); if (a.isPlayer) { G.shake = Math.min(0.45, im * 0.02); if (a.d.two && im > 10) pl.thrown(im); if (!b.pl) G.Police.crime(b.cop ? (im > 7 ? 'copCar' : 'bump') : im > 7 ? 'crash' : 'bump', b.x, b.y); } }
+    if (!b.pl) X.ev(b, 2, (J / mb) * nx, (J / mb) * ny, 0, hurt * (ma / t) * 1.4);
+  };
+  // the cars of other players are solid for mine
+  X.solid = () => { for (const a of V.list) { if (!a.isPlayer) continue; for (const b of N.cars) { const r = a.d.r + b.d.r; if (Math.abs(b.x - a.x) > r || Math.abs(b.y - a.y) > r || Math.abs(a.z - b.z) > 2.2) continue; const c1 = Math.cos(a.a), s1 = Math.sin(a.a), c2 = Math.cos(b.a), s2 = Math.sin(b.a); let m = 0, nx = 0, ny = 0, qa = 0, qb = 0; for (const e of a.d.circ) for (const f of b.d.circ) { const x = b.x + c2 * f - a.x - c1 * e, y = b.y + s2 * f - a.y - s1 * e, g = a.d.cr + b.d.cr, d = hyp(x, y) || 0.01; if (g - d > m) { m = g - d; nx = x / d; ny = y / d; qa = e; qb = f; } } if (m) X.bump(a, b, m, nx, ny, qa, qb); } } };
+
+  // ---------------------------------------------------------------- every frame
+  const nearestIsMe = (v, not) => { const d = hyp(v.x - G.cx, v.y - G.cy); for (const q of X.mates) if (q.i !== not && hyp(q.x - v.x, q.y - v.y) < d - (q.i > me() ? 0 : 0.01)) return -1; return d; };
+  const round = () => {
+    const now = ms(); let n = 0; if (G.state !== 'play') return;
+    for (const M of [X.cars, X.men]) for (const v of M.values()) {
+      if (!v.net) { if (v.gone) M.delete(v.nid); continue; } const o = ownerOf(v), old = stale(v), d = nearestIsMe(v, v.net - 1), car = !!v.d;
+      if (old) { v.sT = v.sT || now; if (now - v.sT > 5000 || (d < 0 && now - v.sT > 9000)) { forget(v); continue; } if (d >= 0 && d < (car ? 270 : 115) && (!v.busy || now - v.sT > 2500) && n < 14) { if (v.busy && (v.cop || v.team || v.locked)) { forget(v); continue; } n++; X.take(v, 1); } continue; }
+      v.sT = 0; if (v.busy || d < 0 || n > 5) continue; const e = hyp(o.x - v.x, o.y - v.y); if (e > d * 1.4 + (car ? 40 : 22)) { n++; X.take(v); }
+    }
+    for (const [id, t] of tomb) if (now - t.t > 12000) tomb.delete(id); if (looks.size > 3000) for (const k of looks.keys()) { if (looks.size < 2000) break; if (!X.cars.has(k) && !X.men.has(k - 65536)) looks.delete(k); }
+  };
+  X.reset = () => { for (const M of [X.cars, X.men]) { for (const v of M.values()) { if (v.net) { if (v.inl && !v.busy) X.take(v, 1); else { out(v); v.gone = 1; if (v.bl) S.lost(v); } } v.nid = 0; } M.clear(); } tomb.clear(); looks.clear(); post.clear(); X.mates.length = X.holes.length = 0; X.on = X.reach = X.gap = 0; X.hold = 0; };
+  X.update = (dt) => {
+    if (N.st !== 'in' || X.off === null) { if (X.on) X.reset(); return; } X.on = 1; clock(dt); const now = ms(); if ((tP -= dt) < 0) { tP = pings++ < 5 ? 0.5 : 20; N.say({ t: 'p', c: Math.round(performance.now() * 10) / 10 }); } if ((tM -= dt) < 0) { tM = 0.2; meet(); } if ((tR -= dt) < 0) { tR = 0.4; round(); } if ((tE -= dt) < 0) { tE = 0.25; mail(); }
+    const k = Math.exp(-dt * 6);
+    for (const v of X.cars.values()) {
+      if (!v.net || !v.s) continue; if (v.miss && now - v.miss > 600) { forget(v); continue; } if (v.gone) { v.gone = 0; v.inl = 0; } guess(v, now); v.x += v.ex *= k; v.y += v.ey *= k; v.z += v.ez *= k; v.a += v.ea *= k; const s = v.s, d = hyp(v.x - G.cx, v.y - G.cy); if (d < SEE && !v.inl) { V.list.push(v); v.inl = 1; } else if (d > SEE + 25 && v.inl) out(v); if (!v.inl) continue;
+      v.fwd = v.gv; v.vx = s.free ? s.dx : Math.cos(v.a) * v.gv; v.vy = s.free ? s.dy : Math.sin(v.a) * v.gv; if (v.parked) v.vx = v.vy = v.fwd = 0; const q = Math.min(1, dt * 8); v.pitch += (s.p - v.pitch) * q; if (v.d.two) v.lean += (s.r - v.lean) * q; else v.roll += (s.r - v.roll) * q; v.steer += (s.h - v.steer) * q; v.spin += (v.fwd * dt) / 0.33; v.hot = 0; v.still = 0; if (v.bl) S.guestTick(v, dt);
+    }
+    for (const m of X.men.values()) {
+      if (!m.net || !m.s) continue; if (m.miss && now - m.miss > 600) { forget(m); continue; } if (m.gone) { m.gone = 0; m.inl = 0; } guess(m, now); m.x += m.ex *= k; m.y += m.ey *= k; m.z += m.ez *= k; m.a += m.ea *= k; const d = hyp(m.x - G.cx, m.y - G.cy); if (d < WALK && !m.inl) { L.list.push(m); m.inl = 1; } else if (d > WALK + 20 && m.inl) out(m); if (!m.inl) continue; m.v = m.gv; m.pitch += (m.gp - m.pitch) * Math.min(1, dt * 9); m.head *= 0.95;
+    }
+  };
+  // guests too far away for the lists, road blocks, spikes and helicopters of the others
+  X.draw = (dt) => {
+    if (!X.on) return; const cam = R.cam, z = Math.max(1, R.zoom || 1), NO = [1, 1, 1]; for (const v of X.cars.values()) if (v.net && !v.inl && v.s && hyp(v.x - cam.x, v.y - cam.y) < 480 * z && R.visSphere(v.x, v.y, v.z + 1, v.d.r + 2)) R.inst(v.id, v.x, v.y, v.z, v.a, v.pitch, 0, v.spin, 0, v.col, 0, v.c2, 0);
+    for (const q of X.mates) { if (q.things) for (const [k, x, y, h, a, w] of q.things) { if (hyp(x - cam.x, y - cam.y) > 260) continue; if (k === 1) R.inst('naka', x, y, h, a, 0, (w / 255) * 2 * PI, 0, 0, NO, 0, NO, 0); else { const n = Math.round(w / 15); for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * 1.5; R.inst('spikes', x - Math.sin(a) * o, y + Math.cos(a) * o, h + 0.02, a, 0, 0, 0, 0, NO, 0, NO, 0); } } }
+      const h = q.heli; if (h && h.s) { const s = h.s, t = cl((ms() - s.t) / 1000, 0, 1), f = Math.min(1, dt * 4); h.x += h.vx * dt + (s.x + h.vx * t - h.x) * f; h.y += h.vy * dt + (s.y + h.vy * t - h.y) * f; h.z += (s.z + h.vz * t - h.z) * f; h.a += G.angDiff(h.a, s.a) * f; h.pitch += (s.p - h.pitch) * f; h.roll += (s.r - h.roll) * f; h.lx += (s.lx - h.lx) * f; h.ly += (s.ly - h.ly) * f; h.rot += dt * 26; G.Heli.show(h, R.env.night || 0, true); } }
+  };
+})();

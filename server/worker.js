@@ -21,6 +21,6 @@ export default {
     const u = new URL(req.url); if (u.pathname !== '/ws' && u.pathname !== '/') return new Response('not found', { status: 404 });
     if (u.pathname === '/ws' && (req.headers.get('upgrade') || '').toLowerCase() !== 'websocket') return new Response('This address is for the game.', { status: 426 });
     // Indian lines reach this address through France (measured in Jodhpur), so Western Europe is the shortest way. The place is fixed when a name is used first: a new place needs a new name.
-    return env.CITY.get(env.CITY.idFromName('jodhpur-eu'), { locationHint: 'weur' }).fetch(req);
+    return env.CITY.get(env.CITY.idFromName('jodhpur-eu2'), { locationHint: 'weur' }).fetch(req);
   },
 };

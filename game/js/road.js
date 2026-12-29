@@ -28,7 +28,7 @@
 
   // signals of one big crossing work together, although the map has a separate one on each carriageway
   let root = null; const same = () => { root = new Map(); for (const n of T.sig) { let r = n; for (const m of T.sig) if (m < r && hyp(W.gX[m] - W.gX[n], W.gY[m] - W.gY[n]) < 45) r = root.get(m) ?? m; root.set(n, r); } };
-  T.signal = (n, axis) => { if (G.tod < 6 || G.tod >= 23) return 3; if (!root) same(); const t = (R.env.time + (root.get(n) ?? n) * 3.17) % 36; return axis ? (t < 19 ? 2 : t < 33 ? 0 : t < 35 ? 1 : 2) : t < 15 ? 0 : t < 17 ? 1 : 2; };
+  T.signal = (n, axis) => { if (G.tod < 6 || G.tod >= 23) return 3; if (!root) same(); const t = ((G.Share && G.Share.on ? G.Share.sec : R.env.time) + (root.get(n) ?? n) * 3.17) % 36; return axis ? (t < 19 ? 2 : t < 33 ? 0 : t < 35 ? 1 : 2) : t < 15 ? 0 : t < 17 ? 1 : 2; };
   const axis = (a) => (Math.abs(Math.cos(a)) > 0.707 ? 0 : 1);
 
   // which way at the end of piece he
@@ -118,21 +118,22 @@
   };
   const lookOf = (d, u) => Math.min(52, 14 + d.l / 2 + u * 1.2 + (u * u) / 4.4);
   const sense = (v, ai) => {
-    const q = ai.q, d = v.d, hw = d.w / 2, hl = d.l / 2, x = v.x, y = v.y, v0 = v.fwd, look = lookOf(d, v0), iv = (ai.d - q.d0) / D, i0 = Math.max(0, Math.floor(iv - (hl + 5) / D)), i1 = Math.min(q.n, Math.ceil(iv + look / D)), L = V.list, cx = Math.cos(v.a), sx = Math.sin(v.a); en = 0; ai.nb.length = 0; ai.gap = 99; ai.gv = 0; ai.kind = 0; ai.by = null; ai.gd = 99; ai.gt = 0; ai.gb = null; let give = null;
+    const q = ai.q, d = v.d, hw = d.w / 2, hl = d.l / 2, x = v.x, y = v.y, v0 = v.fwd, look = lookOf(d, v0), iv = (ai.d - q.d0) / D, i0 = Math.max(0, Math.floor(iv - (hl + 5) / D)), i1 = Math.min(q.n, Math.ceil(iv + look / D)), L = V.all || V.list, cx = Math.cos(v.a), sx = Math.sin(v.a); en = 0; ai.nb.length = 0; ai.gap = 99; ai.gv = 0; ai.kind = 0; ai.by = null; ai.gd = 99; ai.gt = 0; ai.gb = null; let give = null;
     // speed for the bends ahead
     let vc = 99; for (let i = Math.max(0, iv | 0); i < i1; i++) if (q.v[i] < 90) vc = Math.min(vc, Math.sqrt(q.v[i] * q.v[i] + 3.4 * Math.max(0, (i - iv) * D - hl * 0.6))); ai.vc = vc;
     const rail = [];
-    for (let n = 0; n < L.length; n++) { const b = L[n]; if (b === v) continue; const dx = b.x - x, dy = b.y - y, rr = look + b.d.r + 1; if (dx > rr || dx < -rr || dy > rr || dy < -rr) continue; const dd = dx * dx + dy * dy; if (dd > rr * rr) continue; const dz = b.z - v.z; if (dz > 9 || dz < -9) continue;
+    for (let n = 0; n < L.length; n++) { const b = L[n]; if (b === v || b.gone) continue; const dx = b.x - x, dy = b.y - y, rr = look + b.d.r + 1; if (dx > rr || dx < -rr || dy > rr || dy < -rr) continue; const dd = dx * dx + dy * dy; if (dd > rr * rr) continue; const dz = b.z - v.z; if (dz > 9 || dz < -9) continue;
       const f = dx * cx + dy * sx, bc = Math.cos(b.a), bs = Math.sin(b.a), ca = bc * cx + bs * sx; if ((b.cop2 || b.siren) && !v.siren && f < 0 && f > -36 && ca > 0.6 && Math.abs(dy * cx - dx * sx) < 6) ai.yl = 1.6;
       if (dd < (d.r + b.d.r + 3) * (d.r + b.d.r + 3) && dz < 2.6 && dz > -2.6) ai.nb.push(b);
       if (f < -hl - b.d.r - 5) continue; if (!onLine(q, i0, i1, iv, b.x, b.y) && Math.abs(pL) > 9) { if (b.rail && b.ai && b.ai.q) rail.push(b); continue; } const C2 = pS, i = pI; if (Math.abs(b.z - (q.z[i] || W.terr(q.x[i], q.y[i]))) > 2.2) continue; // on the bridge above, or below
       const sp = (b.rail ? b.fwd * (bc * q.c[i] + bs * q.s[i]) : b.vx * q.c[i] + b.vy * q.s[i]), k = b.isPlayer ? 2 : 1, sd = standing(b); let touch = false;
       if (Math.abs(pL) < b.d.r + 7) for (const o of body(b.d)) { onLine(q, i0, i1, iv, b.x + bc * o, b.y + bs * o); put(pS, pL, b.d.w / 2, sp, C2, sd ? k + 16 : k, b); if (Math.abs(pL - ai.off) < hw + b.d.w / 2 + 0.2) touch = true; }
-      if (!b.rail && !sd && hyp(b.vx, b.vy) > 1) for (const t of [0.6, 1.2]) { onLine(q, i0, i1, iv, b.x + b.vx * t, b.y + b.vy * t); put(pS, pL, b.d.w / 2, sp, C2, k, b); } // where somebody driving freely will be
+      if ((!b.rail || b.net) && !sd && hyp(b.vx, b.vy) > 1) for (const t of [0.6, 1.2]) { onLine(q, i0, i1, iv, b.x + b.vx * t, b.y + b.vy * t); put(pS, pL, b.d.w / 2, sp, C2, k, b); } // where somebody driving freely will be
       if (b.rail && b.ai && b.ai.q && !(touch && Math.abs(G.angDiff(q.a[i], b.a)) < 0.7)) rail.push(b);
     }
     for (const p of G.Life.list) { if (p.st === 'dead') continue; const dx = p.x - x, dy = p.y - y; if (dx > look || dx < -look || dy > look || dy < -look || Math.abs(p.z - v.z) > 2.5) continue; if (dx * cx + dy * sx < 0) continue; if (!onLine(q, i0, i1, iv, p.x, p.y) || Math.abs(pL) > 6) continue; put(pS, pL, p.r + 0.1, 0, pS, (p.sp ? 4 : 3) + 16, p); }
     const pl = G.Player; if (!pl.veh && !pl.dead && !pl.ride && Math.abs(pl.x - x) < look && Math.abs(pl.y - y) < look && Math.abs(pl.z - v.z) < 2.5 && onLine(q, i0, i1, iv, pl.x, pl.y)) put(pS, pL, 0.45, 0, pS, 18, pl);
+    if (G.Net && G.Net.st === 'in') for (const o of G.Net.all.values()) if (o.x !== undefined && !o.inCar && !(o.f & 24) && Math.abs(o.x - x) < look && Math.abs(o.y - y) < look && Math.abs(o.z - v.z) < 2.5 && onLine(q, i0, i1, iv, o.x, o.y)) put(pS, pL, 0.45, 0, pS, 18, o); // other players on foot
     // the best place across the road
     if ((ai.t & 7) < 4 && !ai.back) side(v, ai, q, iv, hw, hl, v0);
     // the first thing in the way
