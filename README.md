@@ -6,6 +6,10 @@ The real city of Jodhpur, India, as a free block-style open-world game. Drive, w
 
 Nothing to install. The first start loads about 14 MB.
 
+### [⬇ Android app (APK)](https://github.com/Its-Choudhary/jodhpur-block-city/releases/latest/download/Jodhpur-Block-City.apk)
+
+The same game as an app: always full screen, as sharp as your screen, starts fast, and gets new versions of the game by itself. About 15 MB, no login. Open the file after the download; Android asks once if it may install apps from this source. Needs Android 8 or newer.
+
 # 👇 Want to fix your street? Copy this message and paste it into your Claude or your AI
 
 ```text
@@ -116,7 +120,7 @@ Simple steps, for you and for your AI.
 
 **Full screen:** press the orange button at the top right, or `X` on a laptop. The game then covers everything, without the browser bar. An iPhone does not allow this for web pages: tap *Share → Add to Home Screen* and open the game from there.
 
-Phones start with *High* graphics. If your phone is too slow for it, the game lowers them by itself. You can also choose *Settings → Graphics → Very low*.
+Phones start with *High* graphics. If your phone is too slow for it, the game lowers them by itself. *Settings → Pictures per second → Steady 30* helps weak phones and saves battery. You can also choose *Settings → Graphics → Very low*.
 
 ## Why it needs you
 
