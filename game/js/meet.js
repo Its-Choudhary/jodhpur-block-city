@@ -4,7 +4,7 @@
   const G = window.G, N = G.Net, V = G.Veh, p = G.Player, hyp = Math.hypot, clamp = G.clamp, M = (G.Meet = {}), HIT = 20, OUT = 21, BELL = 22, KEEP = 0.62;
   let safe = 0, last = -1, lastT = 0; const box = new Map(), now = () => performance.now();
   // another player who stands or walks in the street
-  const afoot = (q) => q.x !== undefined && q.buf.length && !q.inCar && !(q.host >= 0) && q.rb === undefined && !(q.f & 8); M.afoot = afoot;
+  const afoot = (q) => !G.Story.solo && q.x !== undefined && q.buf.length && !q.inCar && !(q.host >= 0) && q.rb === undefined && !(q.f & 8); M.afoot = afoot;
   M.any = (x, y, r) => { if (N.st !== 'in') return null; let b = null, bd = r; for (const q of N.all.values()) { if (!afoot(q) || q.f & 16) continue; const d = hyp(q.x - x, q.y - y); if (d < bd) { bd = d; b = q; } } return b; };
   // o is the place where I want to go: slide along the other body
   M.push = (o) => { if (N.st !== 'in') return; for (const q of N.all.values()) { if (!afoot(q) || Math.abs(q.z - p.z) > 1.5) continue; const dx = o.x - q.x, dy = o.y - q.y, d = hyp(dx, dy); if (d >= KEEP) continue; if (d > 0.02) { o.x = q.x + (dx / d) * KEEP; o.y = q.y + (dy / d) * KEEP; } else o.x += 0.1; } };

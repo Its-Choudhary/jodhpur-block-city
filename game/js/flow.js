@@ -69,6 +69,6 @@
     return sum; };
   F.pick = () => { if (!S.length) return null; const r = Math.random() * sum; let a = 0, b = S.length - 1; while (a < b) { const m = (a + b) >> 1; if (cum[m] < r) a = m + 1; else b = m; } return S[a]; };
   // what the computer can carry: the busiest places may go to three times the normal number
-  F.want = () => { const q = G.q.cars; return Math.min(q * 3, Math.max(1, (F.scan() * q) / 46)); };
+  F.want = () => { const q = G.q.cars; return Math.min(q * 3, Math.max(1, (F.scan() * q) / 46)) * ((G.Story && G.Story.calm) || 1); };
   F.HOT = HOT; F.C = C; F.zone = (e) => { ready(e); return zone[e]; };
 })();
