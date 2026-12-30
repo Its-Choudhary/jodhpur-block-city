@@ -5,8 +5,11 @@
   let ac = null, bus = null, fade = null, nextT = 0, step = 0, rng = null, seed = 1;
   const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
+  // notes are written this long ahead: a phone that stops for a moment must not leave a hole in the music
+  const ph = () => !!(G.Touch && G.Touch.phone), AHEAD = () => (ph() ? 0.8 : 0.3);
+
   Rd.init = function (ctx, dest) { ac = ctx; fade = ac.createGain(); fade.gain.value = 0; bus = ac.createGain(); bus.gain.value = 0.55; bus.connect(fade); { // a small hall for the melody and a guitar amplifier
-      const n = Math.floor(ac.sampleRate * 1.1), ir = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); for (let i = 0, l = 0; i < n; i++) { l += (Math.random() * 2 - 1 - l) * 0.45; q[i] = l * (1 - i / n) ** 3; } } Rd.hall = ac.createConvolver(); Rd.hall.buffer = ir; Rd.hall.connect(bus);
+      const n = Math.floor(ac.sampleRate * (ph() ? 0.45 : 1.1)), ir = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); for (let i = 0, l = 0; i < n; i++) { l += (Math.random() * 2 - 1 - l) * 0.45; q[i] = l * (1 - i / n) ** 3; } } Rd.hall = ac.createConvolver(); Rd.hall.buffer = ir; Rd.hall.connect(bus);
       Rd.amp = ac.createGain(); Rd.amp.gain.value = 3; const ws = ac.createWaveShaper(), k = new Float32Array(257); for (let i = 0; i < 257; i++) k[i] = Math.tanh(((i - 128) / 128) * 4) * 0.32; ws.curve = k; const cab = ac.createBiquadFilter(); cab.type = 'lowpass'; cab.frequency.value = 3000; const cut = ac.createBiquadFilter(); cut.type = 'highpass'; cut.frequency.value = 90; Rd.amp.connect(ws); ws.connect(cab); cab.connect(cut); cut.connect(bus); }  fade.connect(dest); Rd.ready = true; Rd.noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = Rd.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; };
 
   // ---- instruments ----
@@ -122,20 +125,20 @@
   Rd.stations = S;
 
   function startStation(i) {
-    if (!ac) return; Rd.cur = i; step = 0; seed = 1000 + i * 77 + Math.floor(Math.random() * 999); rng = G.rng(seed); nextT = ac.currentTime + 0.1; bus.gain.value = 0.55 * ([1.3, 1, 0.55, 1.35, 1.4, 1.1][i] || 1);
+    if (!ac) return; Rd.cur = i; step = 0; seed = 1000 + i * 77 + Math.floor(Math.random() * 999); rng = G.rng(seed); const gap = ph() ? AHEAD() : 0.1, now = ac.currentTime; nextT = now + gap; bus.gain.value = 0.55 * ([1.3, 1, 0.55, 1.35, 1.4, 1.1][i] || 1);
     if (i >= 0) S[i].init && S[i].init();
-    fade.gain.cancelScheduledValues(ac.currentTime); fade.gain.setTargetAtTime(i >= 0 ? 1 : 0, ac.currentTime, 0.3);
+    fade.gain.cancelScheduledValues(now); if (gap > 0.1) { fade.gain.setTargetAtTime(0, now, 0.06); if (i >= 0) fade.gain.setTargetAtTime(1, now + gap - 0.05, 0.15); } else fade.gain.setTargetAtTime(i >= 0 ? 1 : 0, now, 0.3); Rd.out = 0;
   }
   Rd.defaultFor = function (v) { if (v.d.two || v.d.pedal || v.id === 'camelcart') return -1; return Math.floor(Math.random() * S.length); };
-  Rd.onEnter = function (v) { if (!ac) return; if (v.radioStation === undefined) v.radioStation = Rd.defaultFor(v); const s = v.radioStation; if (s !== Rd.cur) startStation(s); else if (s >= 0 && fade) fade.gain.setTargetAtTime(1, ac.currentTime, 0.3); if (s >= 0) G.HUD.toast('♪ ' + S[s].name); };
-  Rd.onExit = function (v) { if (fade) fade.gain.setTargetAtTime(0.0, ac.currentTime, 0.6); Rd.exitT = G.R.env.time; };
+  Rd.onEnter = function (v) { if (!ac) return; Rd.out = 0; if (v.radioStation === undefined) v.radioStation = Rd.defaultFor(v); const s = v.radioStation; if (s !== Rd.cur) startStation(s); else if (s >= 0 && fade) fade.gain.setTargetAtTime(1, ac.currentTime, 0.3); if (s >= 0) G.HUD.toast('♪ ' + S[s].name); };
+  Rd.onExit = function (v) { if (fade) fade.gain.setTargetAtTime(0.0, ac.currentTime, 0.6); Rd.exitT = G.R.env.time; Rd.out = 1; };
   Rd.next = function (v) { const n = v.radioStation + 1 >= S.length ? -1 : v.radioStation + 1; v.radioStation = n; startStation(n); G.HUD.toast(n >= 0 ? '♪ ' + S[n].name : 'Radio off'); if (G.Snd) G.Snd.ui(); };
   Rd.tick = function () { };
   Rd.update = function (dt) {
-    if (!ac || Rd.cur < 0) return;
+    if (!ac || Rd.cur < 0 || (Rd.out && G.R.env.time - Rd.exitT > 2)) return; // nobody hears it: write no notes
     const st = S[Rd.cur]; const sp = 60 / st.tempo / 4;
     if (G.state !== 'play') { nextT = Math.max(nextT, ac.currentTime + 0.05); return; }
-    if (nextT < ac.currentTime - 0.5) nextT = ac.currentTime + 0.05; while (nextT < ac.currentTime + 0.3) {
+    if (nextT < ac.currentTime - 0.5) nextT = ac.currentTime + 0.05; while (nextT < ac.currentTime + AHEAD()) {
       st.play(step % (st.steps * 8), nextT, sp); nextT += sp; step++;
     }
       };
