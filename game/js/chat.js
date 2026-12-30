@@ -21,14 +21,14 @@ body.touch #ui .cl0{left:calc(max(10px,var(--il,env(safe-area-inset-left))) + 11
     inp.onfocus = () => { clearTimeout(ty); box.classList.add('ty'); lg.scrollTop = 1e6; }; inp.onblur = () => { ty = setTimeout(() => box.classList.remove('ty'), 250); };
     for (const k of ['pointerdown', 'mousedown', 'touchstart', 'wheel']) box.addEventListener(k, (e) => e.stopPropagation(), { passive: true });
   };
-  const line = (up, m) => { const d = el('div', m.me ? 'me' : '', up), b = el('b', '', d, m.n); b.style.color = m.col; el('span', '', d, ': ' + m.t); if (!m.me && up === lg) b.onclick = () => ask(m.n); return d; };
+  const line = (up, m) => { const d = el('div', m.me ? 'me' : '', up); if (m.ms) d.insertAdjacentHTML('beforeend', G.Master.SIGN); const b = el('b', '', d, m.n); b.style.color = m.col; el('span', '', d, ': ' + m.t); if (!m.me && up === lg) b.onclick = () => ask(m.n); return d; };
   const draw = () => { if (!box) return; lg.textContent = ''; if (!all.length) el('i', '', lg, 'Nobody has written yet. Say hello!'); for (const m of all) line(lg, m); lg.scrollTop = 1e6; const t = now(); mini.textContent = ''; for (const m of all.filter((e) => t - e.at < STAY).slice(touch() ? -3 : -6)) (m.e = line(mini, m)).style.opacity = 1; };
   const note = (t) => { tip.textContent = t || (touch() ? 'Everybody online can read this. Tap a name to hide that player.' : 'Enter: send. Esc: close. Everybody online can read this. Click a name to hide that player.'); };
   const ask = (n) => { tip.textContent = `Hide everything ${n} writes?`; const y = el('button', '', tip, 'Hide'), x = el('button', '', tip, 'No'); y.onclick = () => { C.hush(n, 1); note(`${n} is hidden. To undo: menu, Players online.`); }; x.onclick = () => note(); };
 
   // ---------------------------------------------------------------- writing
   const place = () => { const a = H.placeName(); return a ? `I am here: ${a}` : 'I am here, look at the map'; };
-  const say = (t) => { t = [...String(t).replace(/\s+/g, ' ').trim()].slice(0, MAX).join(''); if (!t) return C.close(); N.say({ t: 'say', m: t }); C.sent = t; C.close(); }, write = () => { const t = inp.value; inp.value = ''; say(t); };
+  const say = (t) => { t = [...String(t).replace(/\s+/g, ' ').trim()].slice(0, MAX).join(''); if (!t) return C.close(); if (G.Master.word(t)) return; N.say({ t: 'say', m: t }); C.sent = t; C.close(); }, write = () => { const t = inp.value; inp.value = ''; say(t); };
   C.open = (byKey) => { if (!C.can()) return false; if (!box) build(); C.on = true; C.news = 0; In.clear(); In.unlock(); box.classList.add('v'); mini.style.display = 'none'; draw(); note(); if (byKey || !touch()) inp.focus(); /* on a phone the ready-made phrases come first; the keyboard would cover them */ return true; };
   C.close = () => { if (!C.on) return; C.on = false; inp.blur(); box.classList.remove('v'); mini.style.display = ''; draw(); In.clear(); if (G.state === 'play' && !H.isOpen()) In.lock(); };
   // the mouse is set free while the line is open: that is not the pause key
@@ -39,7 +39,7 @@ body.touch #ui .cl0{left:calc(max(10px,var(--il,env(safe-area-inset-left))) + 11
   C.hear = (o) => {
     if (o.t === 'nosay') { const t = WHY[o.why] || 'This was not sent.'; if (C.on) note(t); else H.toast(t); if (box && !inp.value && C.sent && o.why !== 'same') inp.value = C.sent; return; }
     const me = o.i === N.id, q = me ? null : N.all.get(o.i); if ((!me && !q) || typeof o.m !== 'string' || !C.use()) return; const t = [...o.m.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '')].slice(0, 160).join(''), n = me ? N.name : q.n; if (!t || (!me && C.hushed(n))) return;
-    if (!box) build(); all.push({ n, t, me, q, col: me ? '#fff6e2' : q.col, at: now() }); if (all.length > KEEP) all.shift(); if (!me) { q.say = t; q.sayT = now() + 4500 + t.length * 70; if (!C.on) { C.news++; if (G.state === 'play' && G.Snd) G.Snd.ui(); } } const low = lg.scrollTop > lg.scrollHeight - lg.clientHeight - 30, y = lg.scrollTop; draw(); if (!low) lg.scrollTop = y;
+    if (!box) build(); const ms = me ? G.Master.on : q.ms; all.push({ n, t, me, q, ms, col: ms ? G.Master.COL : me ? '#fff6e2' : q.col, at: now() }); if (all.length > KEEP) all.shift(); if (!me) { q.say = t; q.sayT = now() + 4500 + t.length * 70; if (!C.on) { C.news++; if (G.state === 'play' && G.Snd) G.Snd.ui(); } } const low = lg.scrollTop > lg.scrollHeight - lg.clientHeight - 30, y = lg.scrollTop; draw(); if (!low) lg.scrollTop = y;
   };
   C.bubble = (q) => (q.say && now() < q.sayT && q.d < 90 ? q.say : '');
   // lines fade away; leaving the game closes the window

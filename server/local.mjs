@@ -4,7 +4,7 @@ import http from 'node:http'; import fs from 'node:fs'; import path from 'node:p
 import { Room, MAX, TICK } from './room.js';
 const D = path.join(path.dirname(fileURLToPath(import.meta.url)), '../game'), lan = process.argv.includes('lan'), port = +(process.argv.find((a) => /^\d{4,5}$/.test(a)) || 8792);
 const M = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg' };
-const room = new Room(Date.now, process.env.BOTS ? 100 : undefined); setInterval(() => room.tick(), TICK);
+const room = new Room(Date.now, process.env.BOTS ? 100 : undefined, process.env.MASTER); setInterval(() => room.tick(), TICK);
 
 const frame = (op, b) => { const n = b.length, h = n < 126 ? Buffer.from([128 | op, n]) : n < 65536 ? Buffer.from([128 | op, 126, n >> 8, n & 255]) : null; return Buffer.concat([h, b]); };
 function talk(s, ip) {

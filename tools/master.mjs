@@ -1,0 +1,10 @@
+// npm run master-key : makes the key of the server master. The key goes into a file outside this folder, readable only for you, and is never shown here.
+// Only its fingerprint is written to server/wrangler.toml. After that: npm run server-up
+// npm run master-key -- new : a new key. The old one stops working with the next npm run server-up.
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { randomBytes } from 'node:crypto'; import { fileURLToPath } from 'node:url'; import { fingerprint, plainKey } from '../server/master.js';
+const T = path.join(path.dirname(fileURLToPath(import.meta.url)), '../server/wrangler.toml'), D = process.env.MASTER_DIR || path.join(os.homedir(), process.platform === 'darwin' ? 'Library/JodhpurBlockCityMaster' : '.jodhpur-block-city'), F = path.join(D, 'server-master-key.txt'), AB = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const read = () => { try { return (fs.readFileSync(F, 'utf8').match(/^[A-Z2-7]{5}(-[A-Z2-7]{5}){4}$/m) || [''])[0]; } catch { return ''; } };
+let key = read(); const fresh = !key || process.argv.includes('new');
+if (fresh) { do key = [...randomBytes(25)].map((b) => AB[b & 31]).join('').match(/.{5}/g).join('-'); while (!/\d/.test(key)); fs.mkdirSync(D, { recursive: true, mode: 0o700 }); fs.writeFileSync(F, `${key}\n\nThis is your Server Master key for Jodhpur Block City. Show it to nobody.\nIn the game, online: open the chat, write /master and paste the key.\n`, { mode: 0o600 }); fs.chmodSync(F, 0o600); }
+const print = await fingerprint(plainKey(key)), old = fs.readFileSync(T, 'utf8'), line = `MASTER = "${print}"`, now = /^MASTER = .*$/m.test(old) ? old.replace(/^MASTER = .*$/m, line) : old.trimEnd() + `\n\n[vars]\n# fingerprint of the key of the server master (npm run master-key). It is not the key.\n${line}\n`; if (now !== old) fs.writeFileSync(T, now);
+console.log((fresh ? 'A new key was made.' : 'You have a key already.') + ' It is in this file:\n  ' + F + '\n' + (now !== old ? 'Its fingerprint is now in server/wrangler.toml. Next: npm run server-up' : 'server/wrangler.toml fits to it, nothing to do.'));

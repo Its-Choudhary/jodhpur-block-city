@@ -3,7 +3,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { Room, MAX, TICK } from './room.js';
 
 export class City extends DurableObject {
-  constructor(ctx, env) { super(ctx, env); this.room = new Room(Date.now, +env.PER_IP || undefined); this.timer = null; }
+  constructor(ctx, env) { super(ctx, env); this.room = new Room(Date.now, +env.PER_IP || undefined, env.MASTER); this.timer = null; }
   async fetch(req) {
     const u = new URL(req.url), head = { 'access-control-allow-origin': '*', 'cache-control': 'no-store' };
     if (u.pathname !== '/ws') return Response.json({ online: this.room.count, max: MAX }, { headers: head });

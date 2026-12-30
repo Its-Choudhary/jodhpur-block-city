@@ -32,6 +32,16 @@ The name a player typed, the look, the place in the game and the traffic round t
 
 A line of the chat has at most 120 letters and goes to everybody online. `cleanSay` in `room.js` looks at it first: links and phone numbers are refused, rude words in English, Hinglish and Hindi are covered with stars. A player can send four lines at once, then one every 2.5 seconds. Each player can hide the lines of another one, or switch the chat off in the settings. A filter never finds everything: if you know a word that is missing, add it to `RUDE` and run `node tools/test/online.mjs`.
 
+## The server master
+
+The owner of a server can show himself in gold with a crown and the words SERVER MASTER, and switch back to a normal player at any time. Everybody sees it. It gives no other powers.
+
+1. `npm run master-key` makes a long random key. It is saved in a file outside this folder and never shown. Only its fingerprint is written to `wrangler.toml`; nobody can work out the key from it.
+2. `npm run server-up`.
+3. In the game, online: open the chat, write `/master` and paste the key. That device remembers it, and the pause menu then has a button to switch. `/master forget` removes the key from the device.
+
+The server checks the key, so changing the game files does not help anybody. Names like "Admin" or "Server Master" are refused. If somebody has seen your key: `npm run master-key -- new`, then `npm run server-up`; the old key is dead.
+
 ## A new version of the server
 
 A room goes on with its old code as long as people play in it. If the messages changed, give the room a new name in `worker.js` (`jodhpur-eu2`, then `jodhpur-eu3`): everybody who loads the page then meets in the new one.
