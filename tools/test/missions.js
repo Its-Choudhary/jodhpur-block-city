@@ -16,4 +16,4 @@ const play=async(id)=>{if(G.state!=='play')G.HUD.resume();const list=M.story,k=l
    else r=await tick(500,same);}
   if(!r&&M.cur&&M.cur.s===s){log(id,'STUCK on:',last);M.fail('test');return false;}}
  const won=!!M.done[id];log(id,won?'MISSION OK':'MISSION FAILED (last: '+last+')','pay',P.money-money);if(P.veh)P.leave(true);return won;};
-for (const id of (window.ONLY || M.story.map((m) => m.id).filter((id) => /^m/.test(id)))) { try { await play(id); } catch (e) { log(id, 'ERROR', e.stack.slice(0, 300)); if (M.cur) M.fail('x'); } }
+for (const id of (window.ONLY || M.story.filter((m) => !m.film).map((m) => m.id))) { try { await play(id); } catch (e) { log(id, 'ERROR', e.stack.slice(0, 300)); if (M.cur) M.fail('x'); } }
