@@ -25,34 +25,48 @@
     else if (o.t === 'p') { const t = performance.now(), r = t - o.c; if (r < best + 15) { best = Math.min(best, r); offT = t - (o.now + r / 2); if (Math.abs(offT - X.off) > 400) X.off = offT; } best += 2; X.rtt = r; }
     else if (o.t === 'ev') heard(o);
   };
-  // Smooth pictures: what the others move is shown a little late (X.delay, about half a second), exactly on the way it really took.
-  // So nothing has to be guessed and corrected. The playback clock pt never jumps; it runs a little faster or slower until the delay fits the line.
-  let offT = null, lastT = 0, fc = 0, fp = 0, pt = 0, need = 430; X.delay = 460; X.at = () => pt; X.epoch = (st) => { const n = ms(); return n + ((((st - (n % 4294967296) + 2147483648) % 4294967296) + 4294967296) % 4294967296) - 2147483648; };
+  // Little delay: a report is already about 0.2 s old when it arrives. Everything is drawn where it should be by now (X.guess: its speed, how that changes, and its turn).
+  // The owner works out the same guess and sends a new report as soon as it is wrong (X.urgent). X.delay is what stays: the playback clock PT never jumps, it runs a little faster or slower.
+  let offT = null, lastT = 0, fc = 0, fp = 0, PT = 0, need = 230; X.delay = 0; X.lead = 300; X.at = () => PT; X.epoch = (st) => { const n = ms(); return n + ((((st - (n % 4294967296) + 2147483648) % 4294967296) + 4294967296) % 4294967296) - 2147483648; };
   X.tick = () => {
-    const t = performance.now(), el = Math.min(300, t - lastT); lastT = t; if (X.off === null) return; if (offT !== null) X.off += cl(offT - X.off, -el, el) * (ms() - joinT < 5000 ? 0.15 : 0.02); fp = fc; fc = ms(); X.delay += cl(cl(need + 35, 280, 950) - X.delay, -el * 0.05, el * 0.05);
-    const to = fc - X.delay; pt += el; const d = to - pt; if (Math.abs(d) > 900) pt = to; else pt += cl(d * el * 0.0015, -el * 0.06, el * 0.06);
+    const t = performance.now(), el = Math.min(300, t - lastT); lastT = t; if (X.off === null) return; if (offT !== null) X.off += cl(offT - X.off, -el, el) * (ms() - joinT < 5000 ? 0.15 : 0.02); fp = fc; fc = ms(); X.delay += cl(cl(need - X.lead, 0, 700) - X.delay, -el * 0.05, el * 0.05);
+    const to = fc - X.delay; PT += el; const d = to - PT; if (Math.abs(d) > 900) PT = to; else PT += cl(d * el * 0.0015, -el * 0.06, el * 0.06);
   };
-  const wT = { x: 0, y: 0, z: 0, a: 0, v: 0, s: null, e: null, k: 0 };
-  // the place on the way at the time pt: a curve through the two reports around it that also has their speeds
+  // h seconds after report a (p: the one before it). It goes on turning and changing its speed for a moment, and rolls out when nothing more comes (the line is slow)
+  const guess = (X.guess = (p, a, h, K) => {
+    const o = wT; K = K || 0; o.s = o.e = a; o.k = 0; const T = p ? (a.t - p.t) / 1000 : 0, ok = T > 0.03 && T < 1.3, dv = ok ? a.v - p.v : 0, h2 = Math.min(h, 0.45); let dir = a.a, yr = ok ? cl(G.angDiff(p.a, a.a) / T, -2.5, 2.5) : 0, ac = Math.abs(dv) > 0.6 ? cl(dv / T, -9, 6) * 0.8 : 0;
+    let x = a.x - Math.cos(a.a) * K, y = a.y - Math.sin(a.a) * K, z = a.z; if (Math.abs(a.v) < 0.15) { ac = 0; yr = 0; }
+    if (ok && Math.abs(a.v) >= 0.15) { const dx = a.x - p.x, dy = a.y - p.y, d = hyp(dx, dy), v = (a.v + p.v) / 2, m = Math.abs(v) * T, c = Math.cos(a.a - yr * T * 0.5), s = Math.sin(a.a - yr * T * 0.5); if (d > 0.15 && d > m * 0.5 && (dx * c + dy * s) * Math.sign(v || 1) < 0.8 * d) { dir = Math.atan2(dy, dx) + (a.v < 0 ? PI : 0); yr = 0; } /* sliding or walking sideways: on in that direction */ }
+    if (ac * a.v < 0 && Math.abs(a.v) < -ac * Math.sign(a.v) * h2) ac = (-a.v / h2) * 0.999; // braking ends at a standstill, not in reverse
+    const v1 = a.v + ac * h2, on = h > h2 ? Math.min(h, 1.9) - h2 : 0, out = on > 0.8 ? on - 0.8 : 0, d = (a.v + v1) * 0.5 * h2, g = v1 * (on - (out * out) / 1.4), w = dir + yr * h2 * 0.5, e = dir + yr * h2; o.d = e; o.v = v1 * (1 - out / 0.7);
+    o.x = x + Math.cos(w) * d + Math.cos(e) * g; o.y = y + Math.sin(w) * d + Math.sin(e) * g; o.a = a.a + (dir === a.a ? yr * h2 : 0); if (ok) { const vz = (a.z - p.z) / T; if (Math.abs(vz) < 0.5 * Math.abs(a.v) + 0.3 || a.f & 16) z += cl(vz, -15, 15) * Math.min(h, 0.6); } o.z = z; return o;
+  });
+  const wT = { x: 0, y: 0, z: 0, a: 0, v: 0, d: 0, s: null, e: null, k: 0 };
+  // the place on the way at the time PT: a curve through the two reports around it that also has their speeds
   // B.k: how far the back axle is behind the middle. The back axle always rolls straight ahead, so the way of a vehicle is worked out for that point
   const where = (B) => { const w = roll(B); if (B.k) { w.x += Math.cos(w.a) * B.k; w.y += Math.sin(w.a) * B.k; } return w; };
-  const roll = (B) => { const K = B.k || 0, xa = (p) => p.x - Math.cos(p.a) * K, ya = (p) => p.y - Math.sin(p.a) * K;
+  const roll = (B) => { const pt = PT - (B.w || 0); /* people turn on the spot, that cannot be guessed: they are shown a tenth of a second late */ const K = B.k || 0, xa = (p) => p.x - Math.cos(p.a) * K, ya = (p) => p.y - Math.sin(p.a) * K;
     let i = B.length - 1; while (i > 0 && B[i].t > pt) i--; const a = B[i], b = B[i + 1], o = wT; o.s = a; o.e = b || a; o.k = 0;
     if (b && pt >= a.t) {
       const T = (b.t - a.t) / 1000, u = (pt - a.t) / (b.t - a.t), ax0 = xa(a), ay0 = ya(a), dx = xa(b) - ax0, dy = ya(b) - ay0, d = hyp(dx, dy); let ax = Math.cos(a.a) * a.v * T, ay = Math.sin(a.a) * a.v * T, bx = Math.cos(b.a) * b.v * T, by = Math.sin(b.a) * b.v * T; const mx = (ax + bx) / 2, my = (ay + by) / 2, m = hyp(mx, my);
       if (T > 1.3 || Math.abs(m - d) > 0.35 * d + 0.12 || mx * dx + my * dy < 0.8 * m * d) { ax = bx = dx; ay = by = dy; } // sliding, pushed, walking sideways: straight on
-      const u2 = u * u, u3 = u2 * u, h1 = u3 - 2 * u2 + u, h2 = 3 * u2 - 2 * u3, h3 = u3 - u2; o.x = ax0 + h1 * ax + h2 * dx + h3 * bx; o.y = ay0 + h1 * ay + h2 * dy + h3 * by; o.z = a.z + (b.z - a.z) * u; o.a = a.a + G.angDiff(a.a, b.a) * u; o.v = a.v + (b.v - a.v) * u; o.k = u; return o;
+      const u2 = u * u, u3 = u2 * u, h1 = u3 - 2 * u2 + u, h2 = 3 * u2 - 2 * u3, h3 = u3 - u2; o.x = ax0 + h1 * ax + h2 * dx + h3 * bx; o.y = ay0 + h1 * ay + h2 * dy + h3 * by; o.z = a.z + (b.z - a.z) * u; o.a = a.a + G.angDiff(a.a, b.a) * u; o.v = a.v + (b.v - a.v) * u; o.d = Math.abs(ax - dx) + Math.abs(ay - dy) < 1e-9 && d > 0.05 ? Math.atan2(dy, dx) + (o.v < 0 ? PI : 0) : o.a; o.k = u; return o;
     }
-    // before the first report: roll up to it. After the last (the line is slow): roll on and come to a stop
-    const h = pt < a.t ? Math.max(-1, (pt - a.t) / 1000) : Math.min(0.7, (pt - a.t) / 1000), d = h < 0 ? a.v * h : a.v * (h - (h * h) / 1.4); o.x = xa(a) + Math.cos(a.a) * d; o.y = ya(a) + Math.sin(a.a) * d; o.z = a.z; o.a = a.a; o.v = h < 0 ? a.v : a.v * (1 - h / 0.7); return o;
+    // before the first report: roll up to it. After the last: where it should be by now
+    if (pt >= a.t) return guess(B[i - 1], a, (pt - a.t) / 1000, K); const h = Math.max(-1, (pt - a.t) / 1000); o.x = xa(a) + Math.cos(a.a) * a.v * h; o.y = ya(a) + Math.sin(a.a) * a.v * h; o.z = a.z; o.a = a.a; o.v = a.v; o.d = a.a; return o;
   };
   // a new report for o (o.B: the reports). If the picture was somewhere else, the difference o.ex, o.ey, o.ez fades away slowly
   X.push = (o, s) => {
-    const B = o.B, l = B[B.length - 1]; if (l && s.t <= l.t) return false; const had = B.length > 0, k = l ? (s.t - l.t) / 1000 : 0; let bx = o.x, by = o.y, bz = o.z; if (had) { const w = where(B); bx = w.x; by = w.y; bz = w.z; } if (l && (k > 1.6 || hyp(s.x - l.x, s.y - l.y) > 25 + Math.abs(s.v) * k * 1.6)) { B.length = 0; o.ex = o.ey = o.ez = 0; bx = undefined; } B.push(s); if (B.length > 9) B.shift();
-    if (bx !== undefined && (had || o.inl)) { const w = where(B); o.ex = (o.ex || 0) + bx - w.x; o.ey = (o.ey || 0) + by - w.y; o.ez = (o.ez || 0) + bz - w.z; if (hyp(o.ex, o.ey) > 30) o.ex = o.ey = o.ez = 0; } return true;
+    const B = o.B, l = B[B.length - 1]; if (l && s.t <= l.t) return false; const had = B.length > 0, k = l ? (s.t - l.t) / 1000 : 0; let bx = o.x, by = o.y, bz = o.z, ba = o.a, vx = 0, vy = 0; if (had) { const w = where(B); bx = w.x; by = w.y; bz = w.z; ba = w.a; vx = w.v * Math.cos(w.d); vy = w.v * Math.sin(w.d); } if (l && (k > 2.6 || hyp(s.x - l.x, s.y - l.y) > 25 + Math.abs(s.v) * k * 1.6)) { B.length = 0; o.ex = o.ey = o.ez = o.ea = o.ux = o.uy = 0; bx = undefined; } B.push(s); B.w = s.v !== undefined && (s.walk || (s.f !== undefined && !(s.f & 1))) ? 110 : 0; if (B.length > 9) B.shift();
+    if (bx !== undefined && (had || o.inl)) { const w = where(B); o.ex = (o.ex || 0) + bx - w.x; o.ey = (o.ey || 0) + by - w.y; o.ez = (o.ez || 0) + bz - w.z; o.ea = cl((o.ea || 0) + G.angDiff(w.a, ba), -1.2, 1.2); if (hyp(o.ex, o.ey) > 9) o.ex = o.ey = o.ez = o.ux = o.uy = 0; else if (had) { o.ux = cl((o.ux || 0) + vx - w.v * Math.cos(w.d), -6, 6); o.uy = cl((o.uy || 0) + vy - w.v * Math.sin(w.d), -6, 6); } } return true;
   };
   // where to show o in this frame
-  X.play = (o, dt) => { const w = where(o.B), e = hyp(o.ex || 0, o.ey || 0); if (e > 0.001) { const f = Math.max(0, 1 - Math.min(e * (1 - Math.exp(-dt * 3.5)), (0.3 * Math.abs(w.v) + 0.5) * dt) / e); o.ex *= f; o.ey *= f; } else o.ex = o.ey = 0; o.ez = (o.ez || 0) * Math.exp(-dt * 5); w.x += o.ex; w.y += o.ey; w.z += o.ez; return w; };
+  // The difference between the picture and a new report goes away like a soft spring that starts with the speed of the picture: no jerk. Who stands is moved back so slowly that nobody sees it.
+  X.play = (o, dt) => {
+    const w = where(o.B), e = hyp(o.ex || 0, o.ey || 0);
+    if (Math.abs(w.v) < 0.4) { o.ux = o.uy = 0; if (e > 0.001) { const f = Math.max(0, 1 - Math.min(e * (1 - Math.exp(-dt * 4.5)), (e < 1.5 ? 0.2 : 0.6 + (e - 1) * 3) * dt) / e); o.ex *= f; o.ey *= f; } else o.ex = o.ey = 0; }
+    else { const k = 6, q = Math.exp(-k * dt), a = (o.ux || 0) + k * (o.ex || 0), b = (o.uy || 0) + k * (o.ey || 0); o.ex = ((o.ex || 0) + a * dt) * q; o.ey = ((o.ey || 0) + b * dt) * q; o.ux = ((o.ux || 0) - k * a * dt) * q; o.uy = ((o.uy || 0) - k * b * dt) * q; }
+    o.ez = (o.ez || 0) * Math.exp(-dt * 5); w.x += o.ex; w.y += o.ey; w.z += o.ez; o.ea = (o.ea || 0) * Math.exp(-dt * 8); w.a += o.ea; return w; };
   const ease = (v, to, dt, far) => (Math.abs(to - v) > far ? to : v + (to - v) * Math.min(1, dt));
   const clock = (dt) => {
     const s = ms() / 1000; X.sec = ease(X.sec + dt, s, dt, 0.7);
@@ -69,14 +83,24 @@
   // is somebody with a lower number close by? Then his game starts the check points and thieves
   X.second = (r) => { if (X.on) for (const q of X.mates) if (q.i < me() && hyp(q.x - G.cx, q.y - G.cy) < r) return true; return false; };
   const meet = () => {
-    X.mates.length = 0; X.holes.length = 0; X.gap = 0; X.reach = 0;
+    X.mates.length = 0; X.holes.length = 0; X.gap = 0; X.reach = 0; X.close = 1e9;
     for (const q of N.all.values()) {
-      if (q.x === undefined) continue; const d = hyp(q.x - G.cx, q.y - G.cy); if (d < REACH) { X.reach = 1; if (!q.rn) { q.rn = 1; gen++; } if (d < 540) X.gap = 1; } else if (d > 700) q.rn = 0;
+      if (q.x === undefined) continue; const d = hyp(q.x - G.cx, q.y - G.cy); if (d < REACH) { X.reach = 1; X.close = Math.min(X.close, d); if (!q.rn) { q.rn = 1; gen++; } if (d < 540) X.gap = 1; } else if (d > 700) q.rn = 0;
       if (active(q)) { X.mates.push(q); X.holes.push([q.x, q.y, q.ri || 90]); }
     }
   };
   // how often do the others need a block from me? (seconds, 0 = not at all)
-  X.every = () => (!X.on || !X.reach || G.state !== 'play' ? 0 : X.gap ? 0.2 : 1);
+  // Nobody can see small things from far away: the further the closest player, the fewer reports (the free server counts every one).
+  X.every = () => (!X.on || !X.reach || G.state !== 'play' ? 0 : X.close < 130 ? 0.32 : X.close < 280 ? 0.5 : 0.95); X.close = 1e9;
+  // a new report before that time? When the others would guess wrong now. left: how many of these are still allowed
+  const told = (o, t, x, y, z, a, v) => { const n = o.S0 || { t: 0 }; o.S0 = o.S1; o.S1 = n; if (t - (o.S0 ? o.S0.t : 0) > 2600) o.S0 = null; n.t = t; n.x = x; n.y = y; n.z = z; n.a = a; n.v = v; }, wrong = (o, t) => { const w = guess(o.S0, o.S1, (t - o.S1.t) / 1000, 0); return hyp(w.x - o.x, w.y - o.y) + Math.abs(G.angDiff(w.a, o.a)) * 0.5; };
+  let left = 3; const mine = { S0: null, S1: null, x: 0, y: 0, a: 0 }; X.told = told;
+  X.urgent = (since, dt) => {
+    left = Math.min(3, left + dt * (X.close < 130 ? 1.4 : X.close < 280 ? 0.7 : 0.25)); if (since < 0.1 || left < 1 || !X.on || !X.reach) return false; const t = ms(), far = (x, y) => { let d = 1e9; for (const q of X.mates) d = Math.min(d, hyp(q.x - x, q.y - y)); return d; };
+    let yes = fx.length > 0; if (!yes && mine.S1) { const v = pl.veh || pl; mine.x = v.x; mine.y = v.y; mine.a = v.a; yes = wrong(mine, t) > 0.15 + X.close * 0.004; }
+    if (!yes && since > 0.16) for (const v of X.cars.values()) if (!v.net && v.S1 && !v.hid && !v.parked && t - v.S1.t < 1500) { const e = wrong(v, t); if (e > 0.45 && e > 0.3 + far(v.x, v.y) * 0.006) { yes = true; break; } }
+    if (yes) left--; return yes;
+  };
 
   // ---------------------------------------------------------------- taking over
   const ownerOf = (v) => N.all.get(v.net - 1), stale = (v) => { const q = ownerOf(v); return v.orphan || !q || !active(q); };
@@ -137,14 +161,14 @@
     p = 0; w8(1); w8(SIG); w8((leaving > now ? 1 : 0) | (h ? 2 : 0) | 4); w8((G.Far.RI || 90) / 2); dv.setUint32(p, now % 4294967296, true); p += 4; dv.setFloat32(p, bx, true); p += 4; dv.setFloat32(p, by, true); p += 4; const p0 = p; p += 6; const P1 = (x, y, z) => { i16((x - bx) * 50); i16((y - by) * 50); w16(z * 100); };
     let nK = 0; for (const e of K) { if (p > 2000) break; if (e.d) carLook(e); else manLook(e); nK++; }
     let nC = 0; for (const [id, t] of dead) if (!t.man && p < 4400) { w16(id); w8(t.ver); P1(bx, by, 0); w16(0); i8(0); i8(0); i8(0); i8(0); w16(HIDDEN); nC++; }
-    for (const v of C) { if (p > 4700) break; const b = v.bl, busy = v.cop2 || v.script || v.block || v.stay || v.isPlayer || (v.keep && !b) || (b && b.job); w16(v.nid); w8(v.ver); P1(v.x, v.y, v.z); w16(turn(v.a) * 65535); i8((v.pitch / 1.5) * 127); i8(((v.d.two ? v.lean : v.roll) / 1.5) * 127); i8((v.rail ? v.fwd : V.speed(v) * (v.fwd < 0 ? -1 : 1)) * 2.8); i8(v.steer * 120);
+    for (const v of C) { if (p > 4700) break; const b = v.bl, busy = v.cop2 || v.script || v.block || v.stay || v.isPlayer || (v.keep && !b) || (b && b.job); told(v, now, v.x, v.y, v.z, v.a, v.rail ? v.fwd : V.speed(v) * (v.fwd < 0 ? -1 : 1)); w16(v.nid); w8(v.ver); P1(v.x, v.y, v.z); w16(turn(v.a) * 65535); i8((v.pitch / 1.5) * 127); i8(((v.d.two ? v.lean : v.roll) / 1.5) * 127); i8((v.rail ? v.fwd : V.speed(v) * (v.fwd < 0 ? -1 : 1)) * 2.8); i8(v.steer * 120);
       w16((v.driver ? DRIVER : 0) | (v.rail ? RAIL : 0) | (v.parked ? PARKED : 0) | (v.dead ? DEAD : 0) | (v.siren ? SIREN : 0) | (v.brake ? BRAKE : 0) | (v.fire > 0 ? FIRE : 0) | (v.hp < v.d.hp * 0.35 ? SMOKE : 0) | (busy ? BUSY : 0) | (v.mine || v.script || v.locked || (v.keep && !b && !v.cop2) ? LOCKED : 0) | (v.hid ? HIDDEN : 0) | (v.cop ? COP : 0) | (v.horn > 0 ? HORN : 0) | (b && b.open > 0.4 ? DOORS : 0) | (v.quiet ? QUIET : 0) | (!v.rail && v.hot ? HOT : 0)); nC++; }
     let nM = 0; for (const [id, t] of dead) if (t.man && p < 5400) { w16(id); w8(t.ver); P1(bx, by, 0); w8(0); w8(0); w8(0); i8(0); w8(0); w8(HID); nM++; }
     for (const q of M) { if (p > 5550) break; const work = q.team === 'goon' || q.keep || /^(cop|fight|goto|call|held)$/.test(q.st); w16(q.nid); w8(q.ver); P1(q.x, q.y, q.z); w8(turn(q.a) * 255); w8(q.v * 25); w8(q.pose * 10); i8((q.pitch / PI) * 127); w8(Math.max(0, ITEM.indexOf(q.item || null))); w8((q.st === 'down' ? DOWN : 0) | (q.st === 'dead' ? GONE : 0) | (work ? WORK : 0) | (q.kn > 0.5 ? AWAY : 0)); nM++; }
     let nF = 0; for (const f of fx.splice(0)) { if (p > 5800) break; w8(f[0]); P1(f[1], f[2], f[3]); w8(turn(f[4]) * 255); i8((f[5] / 1.6) * 127); w8(f[6]); nF++; }
     let nT = 0; for (const [k, q] of things.slice(0, 14)) { if (p > 5950) break; w8(k); P1(q.x, q.y, q.z); w8(turn(q.a) * 255); w8(k === 1 ? turn(q.r) * 255 : q.w * 10); nT++; }
     if (h) { P1(h.x, h.y, h.z); w8(turn(h.a) * 255); i8(h.pitch * 100); i8(h.roll * 100); P1(h.lx, h.ly, 0); }
-    u8.set(rec, p); p += rec.length; /* my own position again, with the exact time */ const end = p; p = p0; w8(nK); w8(nC); w8(nM); w8(nF); w8(nT); w8(0); p = end; X.sent += end; X.size = end; return u8.subarray(0, end);
+    { const v = pl.veh || pl; told(mine, now, v.x, v.y, v.z, v.a, pl.veh ? v.fwd : pl.v); } u8.set(rec, p); p += rec.length; /* my own position again, with the exact time */ const end = p; p = p0; w8(nK); w8(nC); w8(nM); w8(nF); w8(nT); w8(0); p = end; X.sent += end; X.size = end; return u8.subarray(0, end);
   };
 
   // ---------------------------------------------------------------- receiving
@@ -166,12 +190,12 @@
     if (hid) { bury(id, ver, o, M === X.men); return null; } return 0;
   };
   X.hear = (i, view, o, len) => {
-    const q = N.all.get(i); if (!q || !X.on || len < 26) return; D = view; const end = o + len; if (D.getUint8(o) !== 1 || D.getUint8(o + 1) !== SIG) return; const f0 = D.getUint8(o + 2), now = ms(); let t = X.epoch(D.getUint32(o + 4, true)); if (t > now + 400) t = now; if (q.wst !== undefined && t <= q.wst) return; const first = q.wT === undefined; if (!first && t - q.wst < 450 && hyp(q.x - G.cx, q.y - G.cy) < 520) { const l = now - q.wst; need = l > need ? Math.min(950, l) : need - (need - l) * 0.008; } /* so late can a report be when it is needed */ q.wst = t; if (f0 & 4) N.exact(q, view, o + len - 22, t); q.wT = now; q.ri = D.getUint8(o + 3) * 2; q.seq = (q.seq || 0) + 1;
+    const q = N.all.get(i); if (!q || !X.on || len < 26) return; D = view; const end = o + len; if (D.getUint8(o) !== 1 || D.getUint8(o + 1) !== SIG) return; const f0 = D.getUint8(o + 2), now = ms(); let t = X.epoch(D.getUint32(o + 4, true)); if (t > now + 400) t = now; if (q.wst !== undefined && t <= q.wst) return; const first = q.wT === undefined; if (!first && hyp(q.x - G.cx, q.y - G.cy) < 520) { const l = now - t; need += (l - need) * (l > need ? 0.25 : 0.03); } /* so old is a report when it arrives */ q.wst = t; if (f0 & 4) N.exact(q, view, o + len - 22, t); q.wT = now; q.ri = D.getUint8(o + 3) * 2; q.seq = (q.seq || 0) + 1;
     if (first) { meet(); if (now - joinT < 8000 && hyp(q.x - G.cx, q.y - G.cy) < 330) purge(q); } const bx = D.getFloat32(o + 8, true), by = D.getFloat32(o + 12, true), [nK, nC, nM, nF, nT] = [0, 1, 2, 3, 4].map((k) => D.getUint8(o + 16 + k)); let c = o + 22; if (!Number.isFinite(bx + by)) return; const X1 = (k) => bx + D.getInt16(k, true) / 50, Y1 = (k) => by + D.getInt16(k + 2, true) / 50, Z1 = (k) => D.getUint16(k + 4, true) / 100;
     for (let n = 0; n < nK && c + 10 < end; n++) { const id = D.getUint16(c, true); if (D.getUint8(c + 2) === 0) { const k = { id: KIND[D.getUint8(c + 3)] || 'swift', col: rcol(c + 4), c2: rcol(c + 7), pkey: D.getUint32(c + 10, true), bk: D.getFloat64(c + 14, true), line: D.getUint8(c + 22), slot: D.getUint8(c + 23), i: D.getUint16(c + 24, true), mask: D.getUint32(c + 26, true), driver: person(c + 30), pass: [] }; const m = Math.min(3, D.getUint8(c + 37)); c += 38; for (let j = 0; j < m; j++, c += 7) { const w = person(c); if (w) k.pass.push(w); } looks.set(id, k); const v = X.cars.get(id); if (v && v.net === i + 1) { v.col = k.col; v.c2 = k.c2; v.driver = k.driver; v.pass = k.pass; if (v.bl) S.seats(v, k.mask); } }
       else { const k = Object.assign(person(c + 3) || { m: 'man', c1: [0.5, 0.5, 0.5], c2: [0.5, 0.5, 0.5] }, { team: TEAM[D.getUint8(c + 10)] || 0, key: D.getUint16(c + 11, true), stop: D.getUint16(c + 13, true) }); if (k.key === 65535) k.key = undefined; c += 15; looks.set(id + 65536, k); } }
     for (let n = 0; n < nC && c + 17 <= end; n++, c += 17) { const id = D.getUint16(c, true), ver = D.getUint8(c + 2), f = D.getUint16(c + 15, true); let v = settle(X.cars, id, ver, i, f & HIDDEN, q.seq); if (v === null) continue; const s = { t, x: X1(c + 3), y: Y1(c + 3), z: Z1(c + 3), a: (D.getUint16(c + 9, true) / 65535) * 2 * PI, p: (D.getInt8(c + 11) / 127) * 1.5, r: (D.getInt8(c + 12) / 127) * 1.5, v: D.getInt8(c + 13) / 2.8, h: D.getInt8(c + 14) / 120, free: !(f & RAIL) }; if (v === 0) { const k = looks.get(id); if (!k) { X.blind = (X.blind || 0) + 1; continue; } v = newCar(id, k, i, s, f); if (!v) continue; v.ver = ver; v.seq = q.seq; } carNow(v, f); report(v, s); }
-    for (let n = 0; n < nM && c + 15 <= end; n++, c += 15) { const id = D.getUint16(c, true), ver = D.getUint8(c + 2), f = D.getUint8(c + 14); let v = settle(X.men, id, ver, i, f & HID, q.seq); if (v === null) continue; const s = { t, x: X1(c + 3), y: Y1(c + 3), z: Z1(c + 3), a: (D.getUint8(c + 9) / 255) * 2 * PI, v: D.getUint8(c + 10) / 25 };  if (v === 0) { const k = looks.get(id + 65536); if (!k) continue; v = newMan(id, k, i, s); v.ver = ver; v.seq = q.seq; } v.fl = f; v.busy = f & WORK ? 1 : 0; v.pose = D.getUint8(c + 11) / 10; v.gp = (D.getInt8(c + 12) / 127) * PI; v.item = ITEM[D.getUint8(c + 13)] || null; v.kn = f & AWAY ? 1 : 0; v.st = f & GONE ? 'dead' : f & DOWN ? 'down' : 'guest'; if (v.stop) v.st = v.st === 'guest' ? 'idle' : v.st; report(v, s); }
+    for (let n = 0; n < nM && c + 15 <= end; n++, c += 15) { const id = D.getUint16(c, true), ver = D.getUint8(c + 2), f = D.getUint8(c + 14); let v = settle(X.men, id, ver, i, f & HID, q.seq); if (v === null) continue; const s = { t, x: X1(c + 3), y: Y1(c + 3), z: Z1(c + 3), a: (D.getUint8(c + 9) / 255) * 2 * PI, v: D.getUint8(c + 10) / 25, walk: 1 };  if (v === 0) { const k = looks.get(id + 65536); if (!k) continue; v = newMan(id, k, i, s); v.ver = ver; v.seq = q.seq; } v.fl = f; v.busy = f & WORK ? 1 : 0; v.pose = D.getUint8(c + 11) / 10; v.gp = (D.getInt8(c + 12) / 127) * PI; v.item = ITEM[D.getUint8(c + 13)] || null; v.kn = f & AWAY ? 1 : 0; v.st = f & GONE ? 'dead' : f & DOWN ? 'down' : 'guest'; if (v.stop) v.st = v.st === 'guest' ? 'idle' : v.st; report(v, s); }
     for (let n = 0; n < nF && c + 10 <= end; n++, c += 10) show(D.getUint8(c), X1(c + 1), Y1(c + 1), Z1(c + 1), (D.getUint8(c + 7) / 255) * 2 * PI, (D.getInt8(c + 8) / 127) * 1.6, D.getUint8(c + 9));
     q.things = []; for (let n = 0; n < nT && c + 9 <= end; n++, c += 9) q.things.push([D.getUint8(c), X1(c + 1), Y1(c + 1), Z1(c + 1), (D.getUint8(c + 7) / 255) * 2 * PI, D.getUint8(c + 8)]);
     if (f0 & 2 && c + 15 <= end) { const h = q.heli || (q.heli = { rot: 0, vx: 0, vy: 0, vz: 0, x: X1(c), y: Y1(c), z: Z1(c), a: 0, pitch: 0, roll: 0, d: { h: 2.6 } }); const s = { x: X1(c), y: Y1(c), z: Z1(c), a: (D.getUint8(c + 6) / 255) * 2 * PI, p: D.getInt8(c + 7) / 100, r: D.getInt8(c + 8) / 100, lx: X1(c + 9), ly: Y1(c + 9), t }; if (h.s && t > h.s.t) { const k = (t - h.s.t) / 1000; h.vx = (s.x - h.s.x) / k; h.vy = (s.y - h.s.y) / k; h.vz = (s.z - h.s.z) / k; } else { h.lx = s.lx; h.ly = s.ly; } h.s = s; } else q.heli = null;
@@ -217,12 +241,12 @@
   };
   X.reset = () => { for (const M of [X.cars, X.men]) { for (const v of M.values()) { if (v.net) { if (v.inl && !v.busy) X.take(v, 1); else { out(v); v.gone = 1; if (v.bl) S.lost(v); } } v.nid = 0; } M.clear(); } tomb.clear(); looks.clear(); post.clear(); X.mates.length = X.holes.length = 0; X.on = X.reach = X.gap = 0; X.hold = 0; };
   // traffic of the others: the point under its front axle goes where the reports say, the back wheels roll after it here, so nothing slides sideways between two reports
-  const trail = (v, w, dt) => {
+  const trail = (X.trail = (v, w, dt) => {
     const A = G.Models.axles(v.d), L = (A.f + A.r) * 0.85, c = Math.cos(w.a), s = Math.sin(w.a), gx = w.x + c * (L - A.r), gy = w.y + s * (L - A.r); let bx = v.wx, by = v.wy; if (bx === undefined || Math.abs(hyp(gx - bx, gy - by) - L) > 1.6) { bx = gx - c * L; by = gy - s * L; }
     let a = Math.atan2(gy - by, gx - bx); const e = G.angDiff(a, w.a); if (Math.abs(e) > 0.3) a += Math.sign(e) * Math.min(Math.abs(e) - 0.3, dt); v.a = a; v.wx = gx - Math.cos(a) * L; v.wy = gy - Math.sin(a) * L; v.x = v.wx + Math.cos(a) * A.r; v.y = v.wy + Math.sin(a) * A.r;
-  };
+  });
   X.update = (dt) => {
-    if (N.st !== 'in' || X.off === null) { if (X.on) X.reset(); return; } X.on = 1; clock(dt); const now = ms(), soft = 1 - Math.exp(-dt * 13); if ((tP -= dt) < 0) { tP = pings++ < 5 ? 0.5 : 20; N.say({ t: 'p', c: Math.round(performance.now() * 10) / 10 }); } if ((tM -= dt) < 0) { tM = 0.2; meet(); } if ((tR -= dt) < 0) { tR = 0.4; round(); } if ((tE -= dt) < 0) { tE = 0.25; mail(); }
+    if (N.st !== 'in' || X.off === null) { if (X.on) X.reset(); return; } X.on = 1; clock(dt); const now = ms(), soft = 1 - Math.exp(-dt * 30); if ((tP -= dt) < 0) { tP = pings++ < 5 ? 0.5 : 20; N.say({ t: 'p', c: Math.round(performance.now() * 10) / 10 }); } if ((tM -= dt) < 0) { tM = 0.2; meet(); } if ((tR -= dt) < 0) { tR = 0.4; round(); } if ((tE -= dt) < 0) { tE = 0.12; mail(); }
     for (const v of X.cars.values()) {
       if (!v.net || !v.s) continue; if (v.miss && now - v.miss > 600) { forget(v); continue; } if (v.gone) { v.gone = 0; v.inl = 0; } { v.B.k = v.rail ? G.Models.axles(v.d).r : 0; const w = X.play(v, dt); if (!v.rail || !v.inl || w.v < 0) { v.a = v.inl ? v.a + G.angDiff(v.a, w.a) * soft : w.a; v.x = w.x; v.y = w.y; v.wx = undefined; } else trail(v, w, dt); v.z = w.z; v.gv = w.v; } const s = v.s, d = hyp(v.x - G.cx, v.y - G.cy); if (d < SEE && !v.inl) { V.list.push(v); v.inl = 1; } else if (d > SEE + 25 && v.inl) out(v); if (!v.inl) continue;
       v.fwd = v.gv; v.vx = Math.cos(v.a) * v.gv; v.vy = Math.sin(v.a) * v.gv; if (v.parked) v.vx = v.vy = v.fwd = 0; const q = Math.min(1, dt * 8); v.pitch += (s.p - v.pitch) * q; if (v.d.two) v.lean += (s.r - v.lean) * q; else v.roll += (s.r - v.roll) * q; v.steer += (s.h - v.steer) * q; v.spin += (v.fwd * dt) / G.Models.axles(v.d).R; if (v.spin > 628) v.spin -= 628.318; v.hot = 0; v.still = 0; if (v.bl) S.guestTick(v, dt);

@@ -11,7 +11,7 @@
 // Behind the position a player may put a block: the traffic, people and police that his game moves (game/js/share.js). The room does not read it. It passes it on
 // to everybody close by: 2, time (4 bytes), then for each block: id, length (2 bytes), the block.
 export const MAX = 60, VER = 1, SIZE = 22, TICK = 125, BLOCK = 6000;
-const REACH = 700, OLD = 1500, KEEP = 4, NEAR = 600, SLOW = 1000, SILENT = 45000, HELLO = 10000, PER_IP = 30, BURST = 60, RATE = 16, WORLD = 20000;
+const REACH = 700, OLD = 1500, KEEP = 4, FEW = 8, NEAR = 600, SLOW = 1000, SILENT = 45000, HELLO = 10000, PER_IP = 30, BURST = 60, RATE = 16, WORLD = 20000;
 
 // no phone numbers, links or the worst words in names
 const BAD = /fuck|shit|bitch|cunt|nigg|faggot|rape|porn|sexy|penis|vagina|dick$|^dick|whore|slut|hitler|^nazi$|madarc|maderc|behenc|bhenc|bhosd|bhosad|chutiy|chutia|choot|chut$|lund$|^lund|gaand|gandu|randi$|harami|kamina|terroris|\bisis\b/;
@@ -92,7 +92,11 @@ export class Room {
     const v = new DataView(b.buffer, b.byteOffset, SIZE), x = v.getFloat32(0, true), y = v.getFloat32(4, true), z = v.getFloat32(8, true);
     if (!(x > -500 && x < WORLD && y > -500 && y < WORLD && z > -200 && z < 6000)) return;
     c.st = b.slice(0, SIZE); c.x = x; c.y = y; c.seq++; c.at = now;
-    if (b.length > SIZE) { c.wb.push({ n: ++c.wn, at: now, b: b.slice(SIZE) }); if (c.wb.length > KEEP) c.wb.shift(); }
+    if (b.length > SIZE) { c.wb.push({ n: ++c.wn, at: now, b: b.slice(SIZE) }); if (c.wb.length > KEEP) c.wb.shift(); this.pass(c, now); }
+  }
+  // a block goes on at once, waiting for the next tick would make everything later. Only in a crowd it waits, so that each player gets one message with all of them.
+  pass(q, now) {
+    const L = this.ids.filter((c) => c && c !== q && c.st && Math.abs(q.x - c.x) <= REACH && Math.abs(q.y - c.y) <= REACH); if (L.length <= FEW) for (const c of L) this.blocksTo(c, [q], now);
   }
 
   // sends everybody what is new. Close players at every tick, far ones (they are only a dot on the map) once a second.
@@ -108,11 +112,12 @@ export class Room {
   // the traffic of the players close by, every block once
   blocks(now) {
     for (const q of this.ids) while (q && q.wb.length && now - q.wb[0].at > OLD) q.wb.shift();
-    for (const c of this.ids) {
-      if (!c || !c.st) continue; const L = []; let n = 5;
-      for (const q of this.ids) { if (!q || q === c || !q.wb.length || Math.abs(q.x - c.x) > REACH || Math.abs(q.y - c.y) > REACH) continue; const g = c.got.get(q.id) || 0; for (const w of q.wb) if (w.n > g) { L.push([q.id, w.b]); n += 3 + w.b.length; } c.got.set(q.id, q.wn); }
-      if (!L.length) continue; const b = new Uint8Array(n), v = new DataView(b.buffer); b[0] = 2; v.setUint32(1, now % 4294967296, true); let p = 5; for (const [i, w] of L) { b[p] = i; v.setUint16(p + 1, w.length, true); b.set(w, p + 3); p += 3 + w.length; }
-      try { c.sock.send(b); } catch { /* already gone */ }
-    }
+    for (const c of this.ids) if (c && c.st) this.blocksTo(c, this.ids, now);
+  }
+  blocksTo(c, from, now) {
+    const L = []; let n = 5;
+    for (const q of from) { if (!q || q === c || !q.wb.length || Math.abs(q.x - c.x) > REACH || Math.abs(q.y - c.y) > REACH) continue; const g = c.got.get(q.id) || 0; for (const w of q.wb) if (w.n > g && now - w.at <= OLD) { L.push([q.id, w.b]); n += 3 + w.b.length; } c.got.set(q.id, q.wn); }
+    if (!L.length) return; const b = new Uint8Array(n), v = new DataView(b.buffer); b[0] = 2; v.setUint32(1, now % 4294967296, true); let p = 5; for (const [i, w] of L) { b[p] = i; v.setUint16(p + 1, w.length, true); b.set(w, p + 3); p += 3 + w.length; }
+    try { c.sock.send(b); } catch { /* already gone */ }
   }
 }
