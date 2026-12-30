@@ -121,7 +121,7 @@
   // per kind: recordings from slow to fast, firing speed at idle and flat out, loudness, tone
   const ENG = {
     car: { L: ['idle', 'car0', 'car1', 'car2'], f: [29, 176], g: 0.85, lp: 1500 }, diesel: { L: ['dsl0', 'bus0', 'dsl2', 'dsl1'], f: [28, 128], g: 1.05, lp: 1700 },
-    bike: { L: ['moto0', 'moto1', 'moto2', 'two1'], f: [13, 50], g: 0.75, lp: 2600 }, thump: { L: ['moto0', 'moto1', 'moto2'], f: [9.2, 33], g: 1.05, lp: 1900 },
+    sport: { L: ['idle', 'car0', 'car1', 'car2'], f: [36, 260], g: 1.25, lp: 2600 }, bike: { L: ['moto0', 'moto1', 'moto2', 'two1'], f: [13, 50], g: 0.75, lp: 2600 }, thump: { L: ['moto0', 'moto1', 'moto2'], f: [9.2, 33], g: 1.05, lp: 1900 },
     auto: { L: ['two0', 'moto1', 'moto2', 'two1'], f: [13, 42], g: 0.8, lp: 2200 }, tank: { L: ['dsl0', 'bus0', 'dsl2'], f: [18, 60], g: 1.3, lp: 900 }, ev: { L: [], f: [1, 2], g: 0.5, lp: 4000 }, train: { L: ['train'], f: [1, 1], g: 1.5, lp: 6000 },
   };
   const srcLoop = (n, to) => { const s = ac.createBufferSource(), m = M[n]; s.buffer = B[n]; s.loop = true; s.loopStart = m.l[0]; s.loopEnd = m.l[1]; const g = gain(0, to); s.connect(g); s.start(0, m.l[0] + Math.random() * (m.l[1] - m.l[0])); return keep({ s, g, f: m.f || 1, k: 0, to }); };
