@@ -5,7 +5,7 @@
   J.can = (v) => !!v && !v.dead && !v.cop && (v.d.tuk || v.d.city || (/hatch|sedan|suv|van/.test(v.d.cls || '') && yellow(v)));
   J.hint = (v) => H.toast(`${touch() ? 'Tap DUTY' : 'Press E'} ${v.d.city ? 'to drive a bus line' : 'to start taxi duty'}`);
   J.start = (v) => { if (M.cur) return; if (G.Police.level) return H.toast('Lose the police first'); if (v.d.city) J.lines(v); else M.start(taxi(v)); };
-  const busy = () => (M.cur ? 'Finish what you are doing first' : G.Police.level ? 'Lose the police first' : '');
+  const busy = () => (G.Race.busy() ? 'Finish the race first' : M.cur ? 'Finish what you are doing first' : G.Police.level ? 'Lose the police first' : '');
   // every job step: back into the car, wreck, hard knocks
   const base = (c, dt) => { const v = c.v; if (v.dead || v.gone || v.fire > 0) return 'Gaadi khatam ho gayi'; if (pl.veh !== v) { c.away = (c.away || 0) + dt; H.objective(`Get back in the ${v.d.city ? 'bus' : 'taxi'} (${Math.max(0, Math.ceil(25 - c.away))})`, c.n); c.s.b = v; return c.away > 25 ? 'You left your ' + (v.d.city ? 'bus' : 'taxi') : 1; } c.away = 0; const sp = V.speed(v), dv = Math.abs(sp - (c.sp || 0)); c.sp = sp; c.quiet = Math.max(0, (c.quiet || 0) - dt); if (dv > 2.6 && c.full && !c.quiet) { c.quiet = 3; c.hits++; H.sub(v.d.city ? 'Passengers' : 'Sawari', G.pick(['Arre! Dekh ke chalao!', 'Aaram se bhaiya!', 'Haddi tod doge kya?']), 2.6); } return 0; };
   const earn = (c, n, t) => { pl.money += n; c.sum += n; G.Snd && G.Snd.cash(); if (t) H.big(rs(n), '#7fe08a', t); };

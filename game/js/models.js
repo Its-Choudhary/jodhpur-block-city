@@ -113,5 +113,5 @@
   // where the axles of a vehicle are and how big its wheels: f ahead of the middle, r behind it, R radius
   const AX = {}; M.axle = (k, L) => { const f = L.filter((q) => q[0] === 2).map((q) => q[1]), r = L.filter((q) => q[0] === 1).map((q) => q[1]), m = (o) => o.reduce((a, b) => a + b, 0) / o.length; if (r.length) AX[k] = { f: f.length ? m(f) : 0, r: -m(r), R: L[L.length - 1][2] }; };
   M.axles = (d) => { if (d.ax) return d.ax; let a = AX[d.id]; if (!a && V[d.id]) { const b = V[d.id](); if (b.ax) { M.axle(d.id, b.ax); a = AX[d.id]; } } a = a || { f: d.l * 0.3, r: d.l * 0.3, R: 0.33 }; return (d.ax = { f: d.cart ? 2.2 : a.f > 0.1 ? a.f : d.l * 0.3, r: Math.max(0.2, a.r), R: a.R || 0.33 }); };
-  M.V = V; M.init = () => { let tris = 0; for (const [set, cap] of [[V, 24], [P, 40], [A, 12], [O, 8]]) for (const k in set) { const b = set[k](), d = b.done(); if (set === V && b.ax) M.axle(k, b.ax); tris += d.ib.length / 3; G.R.addModel(k, d, cap); M[k] = { tris: d.ib.length / 3 }; } M.tris = tris; G.BUSES.load(); };
+  M.V = V; M.O = O; M.init = () => { let tris = 0; for (const [set, cap] of [[V, 24], [P, 40], [A, 12], [O, 8]]) for (const k in set) { const b = set[k](), d = b.done(); if (set === V && b.ax) M.axle(k, b.ax); tris += d.ib.length / 3; G.R.addModel(k, d, cap); M[k] = { tris: d.ib.length / 3 }; } M.tris = tris; G.BUSES.load(); };
 })();
