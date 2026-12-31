@@ -88,6 +88,7 @@ function buildMenu() {
       { label: 'Toggle Fullscreen', accelerator: 'F11', click: (_i, w) => w && w.setFullScreen(!w.isFullScreen()) },
       { label: 'Reload', click: (_i, w) => w && w.reload() },
       { type: 'separator' }, { label: 'Close Game', click: () => app.quit() } ] }, // no Cmd+W: W is the walking key
+    ...(isMac ? [{ label: 'Edit', submenu: [{ role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] }] : []), // without this Cmd+V does nothing on a Mac. Not on Windows: Ctrl is a game key there
     { label: 'View', submenu: [{ role: 'togglefullscreen' }, { role: 'toggleDevTools' }] },
     { label: 'Window', submenu: [{ role: 'minimize' }, { role: 'zoom' }] },
   ];
