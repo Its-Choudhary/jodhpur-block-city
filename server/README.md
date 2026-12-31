@@ -26,15 +26,26 @@ The free Cloudflare plan is enough and needs no card.
 
 ## What the server knows
 
-The name a player typed, the look, the place in the game and the traffic round the player, only while that player is online. Nothing is saved, also not the chat. Names with phone numbers or rude words are refused.
+The name a player typed, the look, the place in the game and the traffic round the player, only while that player is online. Names with phone numbers or rude words are refused.
+
+**What is saved:** the chat and the private messages, with the names and the time, in the database of the server (the newest 200,000 lines). For the inbox also a fingerprint of the random number of the device. No address, no phone number, no place.
 
 ## The chat
 
 A line of the chat has at most 120 letters and goes to everybody online. `cleanSay` in `room.js` looks at it first: links and phone numbers are refused, rude words in English, Hinglish and Hindi are covered with stars. A player can send four lines at once, then one every 2.5 seconds. Each player can hide the lines of another one, or switch the chat off in the settings. A filter never finds everything: if you know a word that is missing, add it to `RUDE` and run `node tools/test/online.mjs`.
 
+## Private messages
+
+Two players can write to each other without anybody else in the city seeing it: the **Inbox** in the chat window, or **Message** in the list of players. Messages wait for a player who is not online. The rules are in `mail()` and `letter()` in `room.js`, the database is in `post.js`.
+
+- The inbox belongs to the device, not to the name: the game makes a random number once and keeps it. A stranger with the same name does not get the messages.
+- The same filter as in the chat, at most 200 letters, five new people at once. **Block** stops all messages from a player.
+- **The server master can read everything**, private messages too, also old ones: chat window, **All messages**. The inbox and the page where a player types the name say so. Leave those lines in: people have to know who can read what they write.
+- `npm run online` keeps messages only until the program ends.
+
 ## The server master
 
-The owner of a server can show himself in gold with a crown and the words SERVER MASTER, and switch back to a normal player at any time. Everybody sees it. It gives no other powers.
+The owner of a server can show himself in gold with a crown and the words SERVER MASTER, and switch back to a normal player at any time. Everybody sees it. As the server master he can read all messages, see above. It gives no other powers.
 
 1. `npm run master-key` makes a long random key. It is saved in a file outside this folder and never shown. Only its fingerprint is written to `wrangler.toml`; nobody can work out the key from it.
 2. `npm run server-up`.

@@ -7,11 +7,17 @@
 //   {t:'p', c} -> {t:'p', c, now}: what time is it? All games follow this clock, so that signals, buses and daylight are the same for everybody.
 //   {t:'ev', to, a: [[numbers]]} -> {t:'ev', i, a}: something happened to a vehicle or person that player "to" moves (hit, pushed). Numbers only, so it cannot be used for writing.
 //   {t:'ms', on: 1, k: key} -> {t:'ms', i, on} to everybody: player i shows himself as the server master, or as a normal player again (on: 0). Without the right key: {t:'noms'}. See master.js.
-//   {t:'say', m: text} -> {t:'say', i, m} to everybody online, the writer too. cleanSay() looks at the text first: {t:'nosay', why} means it was not passed on. No text is kept.
+//   {t:'say', m: text} -> {t:'say', i, m} to everybody online, the writer too. cleanSay() looks at the text first: {t:'nosay', why} means it was not passed on.
+// Private messages (post.js keeps them). p is the number of a person, i the place of somebody who is online now, -1 if not online:
+//   {t:'hi', u} u: the secret number of this device -> {t:'mail', u} how many messages are new. No 'mail': this server has no inbox.
+//   {t:'pm', i or p, m} -> {t:'pm', p, n, i, me, id, at, m} to both, or {t:'nopm', why}      {t:'box'} -> {t:'box', L}: all conversations
+//   {t:'th', i or p, b} -> {t:'th', p, n, i, x, L, more, b}: a page of one conversation       {t:'rd', p}: read      {t:'bl', i or p, on}: no messages from this person
+//   {t:'all', p, q, b} -> {t:'all', L, more, b}, only for the server master: everything that was written; after that {t:'new', r} for each new line
 // Positions are bytes: a player sends SIZE bytes, the room sends 1, time (4 bytes), then for everybody that moved: id, age in ms (2 bytes), SIZE bytes.
 // Behind the position a player may put a block: the traffic, people and police that his game moves (game/js/share.js). The room does not read it. It passes it on
 // to everybody close by: 2, time (4 bytes), then for each block: id, length (2 bytes), the block.
 import { fingerprint, SHAPE } from './master.js';
+import { PM } from './post.js';
 export const MAX = 60, VER = 1, SIZE = 22, TICK = 125, BLOCK = 6000;
 const REACH = 700, OLD = 1500, KEEP = 4, FEW = 8, NEAR = 600, SLOW = 1000, SILENT = 45000, HELLO = 10000, PER_IP = 30, BURST = 60, RATE = 16, WORLD = 20000;
 
@@ -31,16 +37,17 @@ const RUDE = /fuck|fuk(in|er|u)|shit(?!a)|bitch|cunt|nigg|faggot|^rap(e|ed|es|in
 const RUDE_HI = /मादर ?च|बहन ?च|भेन ?च|भैन ?च|भोस|चूति|चुति|^गा[ंँ]ड|^गाण्ड|^लंड$|^लौड़|^लौड|^रंडी|^रण्डी|हरामी|हरामखोर|^कुतिया/;
 const flat = (s) => s.toLowerCase().replace(/0/g, 'o').replace(/[1!]/g, 'i').replace(/3/g, 'e').replace(/[4@]/g, 'a').replace(/[5$]/g, 's').replace(/[^a-z]/g, '').replace(/(.)\1{2,}/g, '$1$1'), once = (s) => s.replace(/(.)\1+/g, '$1');
 const rude = (w) => { const f = flat(w.replace(/[!*.]+$/, '')); return (f.length > 1 && (RUDE.test(f) || RUDE.test(once(f)))) || RUDE_HI.test(w); };
-export function cleanSay(s) {
+export function cleanSay(s, max = SAY) {
   if (typeof s !== 'string') return { why: 'empty' }; if (SHAPE.test(s) && /\d/.test(s.match(SHAPE)[0])) return { why: 'key' }; // the key of the server master, pasted into the chat by mistake
   s = s.normalize('NFC').replace(/<3/g, '\u2764\ufe0f').replace(/\s+/gu, ' ').replace(/[^\p{L}\p{M}\p{Nd}\p{Extended_Pictographic}\u200c\u200d\ufe0f\u{1f1e6}-\u{1f1ff}\u{1f3fb}-\u{1f3ff} .,!?'"\u2019\u201c\u201d()+:;&%*=/\u20b9\u0964~^$@#_-]/gu, '').replace(/(\p{M}{3})\p{M}+/gu, '$1').replace(/(.)\1{7,}/gu, '$1$1$1$1').trim();
-  s = [...s].slice(0, SAY).join('').trim(); if (!/[\p{L}\p{Nd}\p{Extended_Pictographic}?!]/u.test(s)) return { why: 'empty' };
+  s = [...s].slice(0, max).join('').trim(); if (!/[\p{L}\p{Nd}\p{Extended_Pictographic}?!]/u.test(s)) return { why: 'empty' };
   if (/https?\b|www\b|:\/\/|\.\s?com\b|[\p{L}\d]\.(in|net|org|io|gg|ly|xyz|app|co|link|site|online|info|tv|shop|club|live)(\/|\b)/iu.test(s) || /\S@\S/.test(s)) return { why: 'link' };
   if ((s.match(/\p{Nd}/gu) || []).length > 6) return { why: 'number' };
   s = s.replace(/(?<![\p{L}\p{M}])\p{L}(?:[ .\-_*]{1,2}\p{L}(?![\p{L}\p{M}])){2,}/gu, (w) => (rude(w.replace(/[^\p{L}\p{M}]/gu, '')) ? '***' : w)); // l i k e  t h i s
   s = s.replace(/(?<![\p{L}\p{M}])(be?he?n|bah[ae]n|bhe?n|bhain|maa?|mada?r|mader|बहन|भेन|भैन|मादर)\s+(ke\s+)?(ch[ou]+d[a-z]*|चोद[\p{L}\p{M}]*)/giu, '***');
   return { m: s.replace(/[\p{L}\p{M}\p{Nd}$!*@\u200c\u200d]+(?:[.\-_*][\p{L}\p{M}\p{Nd}$!*@]+)*/gu, (w) => (rude(w) ? [...w][0] + '***' : w)) };
 }
+const MAIL = ['pm', 'box', 'th', 'rd', 'bl', 'all'];
 const word = (s) => (typeof s === 'string' && /^[a-z0-9_]{1,16}$/i.test(s) ? s : ''), colour = (c) => (Array.isArray(c) ? [0, 1, 2].map((i) => (Number.isFinite(c[i]) ? Math.round(Math.min(1, Math.max(0, c[i])) * 100) / 100 : 0.5)) : [0.5, 0.5, 0.5]);
 export function cleanLook(o) {
   o = o && typeof o === 'object' ? o : {};
@@ -49,13 +56,13 @@ export function cleanLook(o) {
 
 export class Room {
   // clock: a function that gives the time in ms (the tests use their own)
-  constructor(clock = Date.now, perIp = PER_IP, master = '') { this.clock = clock; this.perIp = perIp; this.master = /^[0-9a-f]{64}$/.test(master) ? master : ''; this.all = new Set(); this.ids = new Array(MAX).fill(null); this.count = 0; this.next = 0; }
+  constructor(clock = Date.now, perIp = PER_IP, master = '', post = null) { this.clock = clock; this.post = post; this.perIp = perIp; this.master = /^[0-9a-f]{64}$/.test(master) ? master : ''; this.all = new Set(); this.ids = new Array(MAX).fill(null); this.count = 0; this.next = 0; }
 
   // sock = {send(text or bytes), close(code, reason)}; ip only limits how many connections one address can open and is not kept
   open(sock, ip = '') {
     if (ip.includes(':') && !ip.includes('.')) ip = ip.split(':').slice(0, 4).join(':'); // one home has very many IPv6 addresses, all with the same beginning
     let n = 0; if (ip) for (const c of this.all) if (c.ip === ip) n++;
-    const c = { sock, ip, id: -1, says: SAYS, sayT: this.clock(), sayL: '', t0: this.clock(), heard: this.clock(), left: BURST, tl: this.clock(), st: null, seq: 0, at: 0, sent: null, wb: [], wn: 0, got: null, ms: 0, sure: false, bad: 0 };
+    const c = { sock, ip, id: -1, says: SAYS, sayT: this.clock(), sayL: '', t0: this.clock(), heard: this.clock(), left: BURST, tl: this.clock(), st: null, seq: 0, at: 0, sent: null, wb: [], wn: 0, got: null, ms: 0, sure: false, bad: 0, u: '', p: 0, eye: 0, pm: 6, pmT: this.clock(), pmL: '', ask: 12, askT: this.clock(), first: 5, firstT: this.clock() };
     if (n >= this.perIp || this.all.size >= MAX + 40) { this.say(c, { t: 'no', why: 'full' }); this.shut(c, 4001, 'full'); return null; }
     this.all.add(c); return c;
   }
@@ -70,7 +77,7 @@ export class Room {
     c.left = Math.min(BURST, c.left + ((now - c.tl) / 1000) * RATE); c.tl = now; if (--c.left < 0) return this.shut(c, 4002, 'too fast');
     if (typeof d !== 'string') { const b = d instanceof ArrayBuffer ? new Uint8Array(d) : ArrayBuffer.isView(d) ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength) : null; if (c.id >= 0 && b && b.length >= SIZE && b.length <= SIZE + BLOCK) this.place(c, b, now); return; }
     if (d.length > 600) return this.shut(c, 4003, 'too long'); let o; try { o = JSON.parse(d); } catch { return; } if (!o || typeof o !== 'object') return;
-    if (o.t === 'hi' && c.id < 0) return this.hello(c, o); if (o.t === 'p' && c.id >= 0 && Number.isFinite(o.c)) return this.say(c, { t: 'p', c: o.c, now }); if (o.t === 'ev' && c.id >= 0) return this.event(c, o); if (o.t === 'say' && c.id >= 0) return this.chat(c, o, now); if (o.t === 'ms' && c.id >= 0) { this.chief(c, o).catch(() => {}); return; } if (o.t === 'look' && c.id >= 0) { c.look = cleanLook(o.look); this.tell({ t: 'look', i: c.id, look: c.look }, c); }
+    if (o.t === 'hi' && c.id < 0) return this.hello(c, o); if (o.t === 'p' && c.id >= 0 && Number.isFinite(o.c)) return this.say(c, { t: 'p', c: o.c, now }); if (o.t === 'ev' && c.id >= 0) return this.event(c, o); if (o.t === 'say' && c.id >= 0) return this.chat(c, o, now); if (o.t === 'ms' && c.id >= 0) { this.chief(c, o).catch(() => {}); return; } if (this.post && c.u && MAIL.includes(o.t)) return this.mail(c, o, now); if (o.t === 'look' && c.id >= 0) { c.look = cleanLook(o.look); this.tell({ t: 'look', i: c.id, look: c.look }, c); }
   }
   // only who has the key becomes the server master. He can switch it off and on again as often as he likes.
   async chief(c, o) {
@@ -85,7 +92,39 @@ export class Room {
   chat(c, o, now) {
     const no = (why) => this.say(c, { t: 'nosay', why }), r = cleanSay(o.m); if (!r.m) return no(r.why);
     c.says = Math.min(SAYS, c.says + ((now - c.sayT) / 1000) * SAY_RATE); if (r.m === c.sayL && now - c.sayT < 8000) return no('same'); c.sayT = now; if (c.says < 1) return no('fast');
-    c.says--; c.sayL = r.m; this.tell({ t: 'say', i: c.id, m: r.m });
+    c.says--; c.sayL = r.m; this.tell({ t: 'say', i: c.id, m: r.m }); if (this.post) this.safe(() => this.watch(this.post.chat(c.p, c.n, r.m)));
+  }
+  // ---------------------------------------------------------------- private messages
+  safe(f, no) { try { return f(); } catch (e) { if (no) no(); return undefined; } } // the database is full or has a break: the game goes on without it
+  async link(c, u) { const h = await fingerprint(u, 'device'); if (c.id < 0) return; c.u = h; this.safe(() => { c.p = this.post.person(h, c.n); this.say(c, { t: 'mail', u: this.post.fresh(c.p) }); }); }
+  me(c) { if (!c.p) { c.p = this.post.person(c.u, c.n, true); for (const q of this.ids) if (q && q.u === c.u) q.p = c.p; } return c.p; }
+  at(p) { const q = p ? this.ids.find((e) => e && e.p === p) : null; return q ? q.id : -1; }
+  watch(r) { for (const c of this.ids) if (c && c.ms && c.eye) this.say(c, { t: 'new', r }); }
+  fill(c, k, max, rate, now) { c[k] = Math.min(max, c[k] + ((now - c[k + 'T']) / 1000) * rate); c[k + 'T'] = now; return c[k] >= 1; }
+  // who is meant: a person of the own inbox (p), or somebody who is online (i). With both, p counts: the place i may belong to somebody else by now.
+  // Other numbers are refused, so nobody can write to strangers by guessing
+  whom(c, o) {
+    if (Number.isInteger(o.p) && o.p > 0) { const q = this.ids[this.at(o.p)]; return c.p && o.p !== c.p && (this.post.known(c.p, o.p) || (q && q.id === o.i)) ? { p: o.p, n: q ? q.n : this.post.name(o.p) } : { why: 'gone' }; }
+    if (Number.isInteger(o.i)) { const q = this.ids[o.i]; if (!q) return { why: 'gone' }; if (!q.u) return { why: 'old' }; if (q === c || q.u === c.u) return { why: 'self' }; return { p: this.me(q), n: q.n }; }
+    return { why: 'gone' };
+  }
+  mail(c, o, now) {
+    const no = (why) => this.say(c, { t: 'nopm', why }); if (o.t === 'pm') return this.safe(() => this.letter(c, o, now, no), () => no('store'));
+    if (!this.fill(c, 'ask', 12, 1, now)) return no('fast'); c.ask--;
+    this.safe(() => {
+      if (o.t === 'box') return this.say(c, { t: 'box', L: this.post.box(c.p).map((e) => ({ ...e, i: this.at(e.p) })) });
+      if (o.t === 'all') { if (!c.ms) return; c.eye = 1; const b = Number.isInteger(o.b) ? o.b : 0; return this.say(c, { t: 'all', b, ...this.post.all({ p: Number.isInteger(o.p) ? o.p : 0, q: typeof o.q === 'string' ? o.q.trim().toLowerCase().slice(0, 40) : '', b }) }); }
+      const w = this.whom(c, o); if (w.why) return o.t === 'bl' ? undefined : no(w.why); this.me(c);
+      if (o.t === 'rd') return this.post.read(c.p, w.p); if (o.t === 'bl') { this.post.block(c.p, w.p, o.on); return this.say(c, { t: 'bl', p: w.p, on: o.on ? 1 : 0 }); }
+      const b = Number.isInteger(o.b) ? o.b : 0; if (!b) this.post.read(c.p, w.p); this.say(c, { t: 'th', p: w.p, n: w.n, i: this.at(w.p), x: this.post.shut(c.p, w.p) ? 1 : 0, b, ...this.post.thread(c.p, w.p, b) });
+    }, () => no('store'));
+  }
+  letter(c, o, now, no) {
+    const r = cleanSay(o.m, PM); if (!r.m) return no(r.why); if (r.m === c.pmL && now - c.pmT < 5000) return no('same'); if (!this.fill(c, 'pm', 6, 0.7, now)) return no('fast');
+    const w = this.whom(c, o); if (w.why) return no(w.why); this.me(c); if (this.post.shut(w.p, c.p)) return no('shut'); if (this.post.shut(c.p, w.p)) return no('mine');
+    if (!this.post.known(c.p, w.p)) { if (!this.fill(c, 'first', 5, 1 / 60, now)) return no('many'); c.first--; } // five new people at once, then one each minute
+    c.pm--; c.pmL = r.m; const m = this.post.send(c.p, c.n, w.p, w.n, r.m); this.watch(m);
+    for (const q of this.ids) if (q && (q.p === c.p || q.p === w.p)) { const me = q.p === c.p, p = me ? w.p : c.p; this.say(q, { t: 'pm', p, n: me ? w.n : c.n, i: this.at(p), me: me ? 1 : 0, id: m[0], at: m[1], m: r.m }); }
   }
   hello(c, o) {
     if (o.v !== VER) { this.say(c, { t: 'no', why: 'old' }); return this.shut(c, 4004, 'old'); }
@@ -96,6 +135,7 @@ export class Room {
     let i = this.next; while (this.ids[i]) i = (i + 1) % MAX; this.next = (i + 1) % MAX;
     c.id = i; c.n = n; c.look = cleanLook(o.look); c.sent = new Map(); c.got = new Map(); this.ids[i] = c; this.count++;
     this.say(c, { t: 'in', id: i, n, max: MAX, now: this.clock(), who: this.ids.filter((q) => q && q !== c).map((q) => (q.ms ? { i: q.id, n: q.n, look: q.look, ms: 1 } : { i: q.id, n: q.n, look: q.look })) }); this.tell({ t: '+', i, n, look: c.look }, c);
+    if (this.post && typeof o.u === 'string' && /^[0-9a-f]{32}$/.test(o.u)) this.link(c, o.u).catch(() => {});
   }
   place(c, b, now) {
     const v = new DataView(b.buffer, b.byteOffset, SIZE), x = v.getFloat32(0, true), y = v.getFloat32(4, true), z = v.getFloat32(8, true);

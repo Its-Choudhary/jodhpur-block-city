@@ -1,9 +1,13 @@
 // The game server on Cloudflare. All players of the city meet in one Durable Object ("City"), 60 at most.
 import { DurableObject } from 'cloudflare:workers';
 import { Room, MAX, TICK } from './room.js';
+import { Post } from './post.js';
 
 export class City extends DurableObject {
-  constructor(ctx, env) { super(ctx, env); this.room = new Room(Date.now, +env.PER_IP || undefined, env.MASTER); this.timer = null; }
+  constructor(ctx, env) {
+    super(ctx, env); let post = null; try { post = new Post((q, ...v) => ctx.storage.sql.exec(q, ...v).toArray()); } catch (e) { console.log('no inbox: ' + e.message); } // the game runs without it too
+    this.room = new Room(Date.now, +env.PER_IP || undefined, env.MASTER, post); this.timer = null;
+  }
   async fetch(req) {
     const u = new URL(req.url), head = { 'access-control-allow-origin': '*', 'cache-control': 'no-store' };
     if (u.pathname !== '/ws') return Response.json({ online: this.room.count, max: MAX }, { headers: head });
