@@ -19,11 +19,13 @@
 //   then bytes: 255 255 255 255, where (4 bytes), up to PART bytes -> {t:'pk', at} ... {t:'pu', id}, or {t:'nopu', why}. Everybody else gets {t:'pn', i, id}
 //   {t:'pf', b, r} -> for each small photo the bytes 4, id (4 bytes), JPEG; then {t:'pf', b, more, L}     {t:'pg', id, o} -> bytes 3, id, o, length of the whole, part (3 x 4 bytes)
 //   {t:'pr', id}: report it     {t:'px', id}: take the own photo back; the server master can remove every photo     {t:'ps', id}: the server master has looked, it may stay
+// Photos in private messages (pics: 2): the same words with pm: 1. {t:'pu', pm: 1, p or i: to whom, n, s, w, h}; the parts come as bytes 5 instead of 3, the small ones as bytes 6 before the page 'th' or the word 'pm'.
+//   Only to somebody who has answered at least once. {t:'rep', n, w}: to the server master, how many reported photos wait, private and on the wall
 // Behind the position a player may put a block: the traffic, people and police that his game moves (game/js/share.js). The room does not read it. It passes it on
 // to everybody close by: 2, time (4 bytes), then for each block: id, length (2 bytes), the block.
 import { fingerprint, SHAPE } from './master.js';
 import { PM } from './post.js';
-import { jpeg, BIG, SMALL, SIDE, DAY } from './photos.js';
+import { jpeg, BIG, SMALL, SIDE, DAY, LDAY, TEXT } from './photos.js';
 export const MAX = 60, VER = 1, SIZE = 22, TICK = 125, BLOCK = 6000;
 const REACH = 700, OLD = 1500, KEEP = 4, FEW = 8, NEAR = 600, SLOW = 1000, SILENT = 45000, HELLO = 10000, PER_IP = 30, BURST = 60, RATE = 16, WORLD = 20000;
 
@@ -90,7 +92,7 @@ export class Room {
   async chief(c, o) {
     if (!o.on) { if (c.ms) { c.ms = 0; this.tell({ t: 'ms', i: c.id, on: 0 }); } return; }
     if (!c.sure) { if (c.bad >= 5) return this.shut(c, 4007, 'key'); c.bad++; if (!this.master || typeof o.k !== 'string' || o.k.length > 60 || (await fingerprint(o.k)) !== this.master) return this.say(c, { t: 'noms' }); if (c.id < 0) return; c.sure = true; c.bad = 0; }
-    c.ms = 1; this.tell({ t: 'ms', i: c.id, on: 1 });
+    c.ms = 1; this.tell({ t: 'ms', i: c.id, on: 1 }); this.safe(() => this.alarm(c));
   }
   event(c, o) {
     const to = Number.isInteger(o.to) ? this.ids[o.to] : null; if (!to || to === c || !Array.isArray(o.a) || o.a.length > 12) return;
@@ -120,45 +122,54 @@ export class Room {
     if (!this.fill(c, 'ask', 12, 1, now)) return no('fast'); c.ask--;
     this.safe(() => {
       if (o.t === 'box') return this.say(c, { t: 'box', L: this.post.box(c.p).map((e) => ({ ...e, i: this.at(e.p) })) });
-      if (o.t === 'all') { if (!c.ms) return; c.eye = 1; const b = Number.isInteger(o.b) ? o.b : 0; return this.say(c, { t: 'all', b, ...this.post.all({ p: Number.isInteger(o.p) ? o.p : 0, q: typeof o.q === 'string' ? o.q.trim().toLowerCase().slice(0, 40) : '', b }) }); }
+      if (o.t === 'all') { if (!c.ms) return; c.eye = 1; const b = Number.isInteger(o.b) ? o.b : 0; return this.say(c, { t: 'all', b, ...this.post.all({ p: Number.isInteger(o.p) ? o.p : 0, q: typeof o.q === 'string' ? o.q.trim().toLowerCase().slice(0, 40) : '', b, f: o.f === 1 || o.f === 2 ? o.f : 0 }) }); }
       const w = this.whom(c, o); if (w.why) return o.t === 'bl' ? undefined : no(w.why); this.me(c);
       if (o.t === 'rd') return this.post.read(c.p, w.p); if (o.t === 'bl') { this.post.block(c.p, w.p, o.on); return this.say(c, { t: 'bl', p: w.p, on: o.on ? 1 : 0 }); }
-      const b = Number.isInteger(o.b) ? o.b : 0; if (!b) this.post.read(c.p, w.p); this.say(c, { t: 'th', p: w.p, n: w.n, i: this.at(w.p), x: this.post.shut(c.p, w.p) ? 1 : 0, b, ...this.post.thread(c.p, w.p, b) });
+      const b = Number.isInteger(o.b) ? o.b : 0, r = this.post.thread(c.p, w.p, b); if (!b) this.post.read(c.p, w.p); for (const e of r.L) if (e[4] > 0) this.thumb([c], e[4]); this.say(c, { t: 'th', p: w.p, n: w.n, i: this.at(w.p), x: this.post.shut(c.p, w.p) ? 1 : 0, b, ...r });
     }, () => no('store'));
   }
   letter(c, o, now, no) {
     const r = cleanSay(o.m, PM); if (!r.m) return no(r.why); if (r.m === c.pmL && now - c.pmT < 5000) return no('same'); if (!this.fill(c, 'pm', 6, 0.7, now)) return no('fast');
     const w = this.whom(c, o); if (w.why) return no(w.why); this.me(c); if (this.post.shut(w.p, c.p)) return no('shut'); if (this.post.shut(c.p, w.p)) return no('mine');
     if (!this.post.known(c.p, w.p)) { if (!this.fill(c, 'first', 5, 1 / 60, now)) return no('many'); c.first--; } // five new people at once, then one each minute
-    c.pm--; c.pmL = r.m; const m = this.post.send(c.p, c.n, w.p, w.n, r.m); this.watch(m);
-    for (const q of this.ids) if (q && (q.p === c.p || q.p === w.p)) { const me = q.p === c.p, p = me ? w.p : c.p; this.say(q, { t: 'pm', p, n: me ? w.n : c.n, i: this.at(p), me: me ? 1 : 0, id: m[0], at: m[1], m: r.m }); }
+    c.pm--; c.pmL = r.m; const m = this.post.send(c.p, c.n, w.p, w.n, r.m); this.watch(m); this.bring(c, w, m, r.m);
   }
-  // ---------------------------------------------------------------- the photo wall
+  bring(c, w, m, t, g) {
+    for (const q of this.ids) if (q && (q.p === c.p || q.p === w.p)) { const me = q.p === c.p, p = me ? w.p : c.p; this.say(q, { t: 'pm', p, n: me ? w.n : c.n, i: this.at(p), me: me ? 1 : 0, id: m[0], at: m[1], m: t, ...(g ? { g } : {}) }); }
+  }
+  // ---------------------------------------------------------------- photos: on the wall, and in private messages (pm)
+  thumb(to, id) { const t = this.post.pics.small(id); if (!t) return; const a = new Uint8Array(5 + t.length); a[0] = 6; new DataView(a.buffer).setUint32(1, id, true); a.set(t, 5); for (const q of to) try { q.sock.send(a); } catch { /* already gone */ } }
+  alarm(c) { const n = this.post.pics.waiting(), w = this.pics ? this.pics.waiting() : 0; if (n + w) for (const q of c ? [c] : this.ids) if (q && q.ms) this.say(q, { t: 'rep', n, w }); } // reported photos wait for the server master
+  // may c send a photo to w? The other person has to have answered once, so nobody gets pictures from strangers
+  deny(c, w) { return w.why || (this.post.shut(w.p, c.p) ? 'shut' : this.post.shut(c.p, w.p) ? 'mine' : this.post.wrote(w.p, c.p) ? '' : 'first'); }
   photo(c, o, now) {
-    const no = (why) => { c.up = null; this.say(c, { t: 'nopu', why }); }, id = Number.isInteger(o.id) ? o.id : 0, int = (n, a, b) => Number.isInteger(n) && n >= a && n <= b;
+    const no = (why) => { c.up = null; this.say(c, { t: 'nopu', why }); }, pm = o.pm ? { pm: 1 } : {}, S = o.pm ? this.post.pics : this.pics, id = Number.isInteger(o.id) ? o.id : 0, int = (n, a, b) => Number.isInteger(n) && n >= a && n <= b;
     this.safe(() => {
       if (o.t === 'pu') {
         if (!int(o.n, 500, BIG) || !int(o.s, 200, SMALL) || o.s >= o.n || !int(o.w, 60, SIDE) || !int(o.h, 60, SIDE)) return no('size'); if (now - c.upT < 10000) return no('fast');
-        if (this.pics.today(this.me(c)) >= DAY) return no('day'); const r = cleanSay(o.pl, 40); c.up = { b: new Uint8Array(o.n), at: 0, s: o.s, w: o.w, h: o.h, pl: r.m || '' }; return this.say(c, { t: 'pk', at: 0 });
+        if (S.today(this.me(c)) >= (o.pm ? LDAY : DAY)) return no('day'); const w = o.pm ? this.whom(c, o) : 0, why = w && this.deny(c, w); if (why) return no(why); c.up = { b: new Uint8Array(o.n), at: 0, s: o.s, w: o.w, h: o.h, to: w, pl: w ? '' : cleanSay(o.pl, 40).m || '' }; return this.say(c, { t: 'pk', at: 0 });
       }
       if (o.t === 'pg') {
-        if (!this.fill(c, 'load', 40, 8, now)) return; c.load--; const at = int(o.o, 0, BIG) ? o.o : 0, r = this.pics.part(id, c.p, c.ms, at, DOWN); if (!r) return this.say(c, { t: 'px', id });
-        const b = new Uint8Array(13 + r.b.length), v = new DataView(b.buffer); b[0] = 3; v.setUint32(1, id, true); v.setUint32(5, at, true); v.setUint32(9, r.n, true); b.set(r.b, 13); try { c.sock.send(b); } catch { /* already gone */ } return;
+        if (!this.fill(c, 'load', 40, 8, now)) return; c.load--; const at = int(o.o, 0, BIG) ? o.o : 0, r = S.part(id, c.p, c.ms, at, DOWN); if (!r) return this.say(c, { t: 'px', id, ...pm });
+        const b = new Uint8Array(13 + r.b.length), v = new DataView(b.buffer); b[0] = o.pm ? 5 : 3; v.setUint32(1, id, true); v.setUint32(5, at, true); v.setUint32(9, r.n, true); b.set(r.b, 13); try { c.sock.send(b); } catch { /* already gone */ } return;
       }
       if (!this.fill(c, 'see', 20, 2, now)) return no('fast'); c.see--;
       if (o.t === 'pf') {
         const b = Number.isInteger(o.b) ? o.b : 0, r = this.pics.page(c.p, b, c.ms, o.r); for (const [i, t] of r.T) { const a = new Uint8Array(5 + t.length); a[0] = 4; new DataView(a.buffer).setUint32(1, i, true); a.set(t, 5); try { c.sock.send(a); } catch { /* already gone */ } }
         return this.say(c, { t: 'pf', b, r: c.ms && o.r ? 1 : 0, more: r.more, L: r.L });
       }
-      if (o.t === 'pr') { this.pics.report(id, this.me(c)); return this.say(c, { t: 'pr', id }); }
-      if (o.t === 'px') { if (this.pics.drop(id, c.p, c.ms)) this.tell({ t: 'px', id }); return; }
-      if (o.t === 'ps' && c.ms) { this.pics.fine(id); this.say(c, { t: 'ps', id }); }
+      if (o.t === 'pr') { if (S.report(id, this.me(c))) this.alarm(); return this.say(c, { t: 'pr', id, ...pm }); }
+      if (o.t === 'px') { const r = S.drop(id, c.p, c.ms); if (r && !o.pm) this.tell({ t: 'px', id }); else if (r) for (const q of this.ids) if (q && (r.includes(q.p) || q.ms)) this.say(q, { t: 'px', id, pm: 1 }); return; }
+      if (o.t === 'ps' && c.ms) { S.fine(id); this.say(c, { t: 'ps', id, ...pm }); }
     }, () => no('store'));
   }
   piece(c, b, now) {
     const u = c.up, no = (why) => { c.up = null; this.say(c, { t: 'nopu', why }); }; if (!u) return; const at = new DataView(b.buffer, b.byteOffset, 8).getUint32(4, true), d = b.subarray(8);
     if (at !== u.at || at + d.length > u.b.length) return no('size'); u.b.set(d, at); u.at += d.length; if (u.at < u.b.length) return this.say(c, { t: 'pk', at: u.at });
     const t = u.b.slice(0, u.s), j = u.b.slice(u.s), a = jpeg(t), q = jpeg(j); if (!a || !q || q[0] !== u.w || q[1] !== u.h || a[0] > 400 || a[1] > 400) return no('kind');
+    if (u.to) return this.safe(() => {
+      const w = u.to, why = this.deny(c, w); if (why) return no(why); c.up = null; c.upT = now; const m = this.post.send(c.p, c.n, w.p, w.n, TEXT), g = this.post.pics.add(m[0], c.p, w.p, u.w, u.h, t, j); this.watch([...m, g, 0]); this.thumb(this.ids.filter((q) => q && (q.p === c.p || q.p === w.p)), g); this.bring(c, w, m, TEXT, g); this.say(c, { t: 'pu', id: g, pm: 1 });
+    }, () => no('store'));
     this.safe(() => { const id = this.pics.add(this.me(c), c.n, u.pl, u.w, u.h, t, j); c.up = null; c.upT = now; this.say(c, { t: 'pu', id }); this.tell({ t: 'pn', i: c.id, id }, c); }, () => no('store'));
   }
   hello(c, o) {
@@ -169,7 +180,7 @@ export class Room {
     // a free number, not the one that was given back just now
     let i = this.next; while (this.ids[i]) i = (i + 1) % MAX; this.next = (i + 1) % MAX;
     c.id = i; c.n = n; c.look = cleanLook(o.look); c.sent = new Map(); c.got = new Map(); this.ids[i] = c; this.count++;
-    this.say(c, { t: 'in', id: i, n, max: MAX, pics: this.pics ? 1 : 0, now: this.clock(), who: this.ids.filter((q) => q && q !== c).map((q) => (q.ms ? { i: q.id, n: q.n, look: q.look, ms: 1 } : { i: q.id, n: q.n, look: q.look })) }); this.tell({ t: '+', i, n, look: c.look }, c);
+    this.say(c, { t: 'in', id: i, n, max: MAX, pics: this.pics ? 2 : 0, now: this.clock(), who: this.ids.filter((q) => q && q !== c).map((q) => (q.ms ? { i: q.id, n: q.n, look: q.look, ms: 1 } : { i: q.id, n: q.n, look: q.look })) }); this.tell({ t: '+', i, n, look: c.look }, c);
     if (this.post && typeof o.u === 'string' && /^[0-9a-f]{32}$/.test(o.u)) this.link(c, o.u).catch(() => {});
   }
   place(c, b, now) {

@@ -28,7 +28,7 @@ The free Cloudflare plan is enough and needs no card.
 
 The name a player typed, the look, the place in the game and the traffic round the player, only while that player is online. Names with phone numbers or rude words are refused.
 
-**What is saved:** the chat and the private messages, with the names and the time, in the database of the server (the newest 200,000 lines), and the photos that players share (the newest 1,500) with the name, the time and the name of the place in the game. For the inbox also a fingerprint of the random number of the device. No address, no phone number, no place.
+**What is saved:** the chat and the private messages, with the names and the time, in the database of the server (the newest 200,000 lines), the photos that players share (the newest 1,500) with the name, the time and the name of the place in the game, and the photos in private messages (the newest 3,000). For the inbox also a fingerprint of the random number of the device. No address, no phone number, no place.
 
 ## The chat
 
@@ -41,7 +41,9 @@ Two players can write to each other without anybody else in the city seeing it: 
 - The inbox belongs to the device, not to the name: the game makes a random number once and keeps it. A stranger with the same name does not get the messages.
 - The same filter as in the chat, at most 200 letters, five new people at once. **Block** stops all messages from a player.
 - **The server master can read everything**, private messages too, also old ones: chat window, **All messages**. The inbox and the page where a player types the name say so. Leave those lines in: people have to know who can read what they write.
-- `npm run online` keeps messages only until the program ends.
+- **Photos in private messages** (real ones, from the camera or the gallery) go to one person only, and only to somebody who has answered at least once. The game draws every photo anew before it is sent, so the place and the camera that a phone writes into its photos are not sent along, and the server refuses pictures that contain such data. At most 40 a day from one player. They have a table of their own (`Letters` in `photos.js`) and never appear in City photos.
+- A received photo is covered until the player taps it. One report is enough: then nobody but the server master sees it until he has looked at it, and the sender cannot delete it any more. Otherwise the sender can delete it for both. The server master can see and remove every photo, the page where a photo is sent says so. Leave that line in.
+- `npm run online` keeps messages and photos only until the program ends.
 
 ## City photos
 Players can share photos that they took with the phone in the game. Everybody online sees them in **City photos**. The rules are in `photo()` and `piece()` in `room.js`, the database is in `photos.js`.

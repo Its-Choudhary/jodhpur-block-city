@@ -42,5 +42,26 @@ export class Photos {
     this.sql('INSERT INTO picrep (pic, p) VALUES (?, ?)', id, p); this.sql('UPDATE pic SET r = r + 1, x = CASE WHEN x = 0 AND r + 1 >= ? THEN 1 ELSE x END WHERE id = ?', HIDE, id); return true;
   }
   drop(id, p, boss) { const r = this.one('SELECT a FROM pic WHERE id = ?', id); if (!r || (!boss && r.a !== p)) return false; this.sql('DELETE FROM pic WHERE id = ?', id); this.sql('DELETE FROM picrep WHERE pic = ?', id); return true; }
+  waiting() { return this.one('SELECT COUNT(*) AS c FROM pic WHERE r > 0 AND x <> 2').c; }
   fine(id) { this.sql('UPDATE pic SET x = 2 WHERE id = ?', id); } // the server master has looked at it: it stays, whatever is reported
+}
+
+// Photos in private messages: real pictures from the camera or the gallery of a phone, for one person only. They have a table of their own, so the photo wall can never show one.
+// x: 0 shown, 1 the other person reported it: nobody but the server master sees it until he has looked, 2 looked at and fine. The window where a photo is sent says who can see it.
+export const LKEEP = 3000, LDAY = 40, TEXT = '[Photo]'; // photos kept, photos of one person in 24 hours, the line that old versions of the game show
+export class Letters {
+  constructor(sql, clock = Date.now) {
+    this.sql = sql; this.clock = clock; sql('CREATE TABLE IF NOT EXISTS ppic (id INTEGER PRIMARY KEY AUTOINCREMENT, msg INTEGER NOT NULL UNIQUE, a INTEGER NOT NULL, b INTEGER NOT NULL, at INTEGER NOT NULL, w INTEGER NOT NULL, h INTEGER NOT NULL, t BLOB NOT NULL, j BLOB NOT NULL, x INTEGER NOT NULL DEFAULT 0)'); sql('CREATE INDEX IF NOT EXISTS ppic_a ON ppic (a, at)');
+  }
+  one(q, ...v) { return this.sql(q, ...v)[0]; }
+  today(a) { return this.one('SELECT COUNT(*) AS c FROM ppic WHERE a = ? AND at > ?', a, this.clock() - 86400000).c; }
+  add(msg, a, b, w, h, t, j) { const id = this.one('INSERT INTO ppic (msg, a, b, at, w, h, t, j) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id', msg, a, b, this.clock(), w, h, t, j).id; if (id > LKEEP) this.sql('DELETE FROM ppic WHERE id <= ?', id - LKEEP); return id; }
+  may(r, p, boss) { return !!r && (!!boss || (p > 0 && r.x !== 1 && (r.a === p || r.b === p))); }
+  small(id) { const r = this.one('SELECT t FROM ppic WHERE id = ?', id); return r ? bytes(r.t) : null; }
+  part(id, p, boss, o, len) { const r = this.one('SELECT a, b, x, length(j) AS n, substr(j, ?, ?) AS d FROM ppic WHERE id = ?', o + 1, len, id); return this.may(r, p, boss) ? { n: r.n, b: bytes(r.d) } : null; }
+  report(id, p) { const r = this.one('SELECT b, x FROM ppic WHERE id = ?', id); if (!r || r.b !== p || r.x) return false; this.sql('UPDATE ppic SET x = 1 WHERE id = ?', id); return true; }
+  // who sent it can delete it for both, but not after it was reported. Gives the two people, or null
+  drop(id, p, boss) { const r = this.one('SELECT msg, a, b, x FROM ppic WHERE id = ?', id); if (!r || (!boss && (r.a !== p || r.x === 1))) return null; this.sql('DELETE FROM ppic WHERE id = ?', id); this.sql('UPDATE msg SET m = ? WHERE id = ?', '[Photo deleted]', r.msg); return [r.a, r.b]; }
+  fine(id) { this.sql('UPDATE ppic SET x = 2 WHERE id = ?', id); }
+  waiting() { return this.one('SELECT COUNT(*) AS c FROM ppic WHERE x = 1').c; }
 }

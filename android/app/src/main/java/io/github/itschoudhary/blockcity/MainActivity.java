@@ -1,6 +1,7 @@
 package io.github.itschoudhary.blockcity;
 
 import android.app.Activity;
+import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
@@ -21,6 +22,7 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -52,6 +54,7 @@ public class MainActivity extends Activity {
     private int gone;
     private long backAt;
     private String edges = "";
+    private ValueCallback<Uri[]> chosen;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -66,6 +69,7 @@ public class MainActivity extends Activity {
         setContentView(root);
         root.setOnApplyWindowInsetsListener((v, i) -> { cutout(i); return i; });
         full();
+        Shot.file(this).delete();
         store = new Store(this);
         start();
     }
@@ -92,7 +96,7 @@ public class MainActivity extends Activity {
         s.setGeolocationEnabled(false);
         s.setUserAgentString(s.getUserAgentString() + " JodhpurApp/" + BuildConfig.VERSION_CODE);
         web.addJavascriptInterface(new Photos(), "AppPhotos"); // only the game's own pages run in here, every other address is refused below
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new Chooser());
         web.setWebViewClient(new Client());
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         web.requestFocus();
@@ -148,6 +152,43 @@ public class MainActivity extends Activity {
         }
     }
 
+    /**
+     * The page asks for a photo (private messages): the photo picker or the camera app of the phone opens, and the player chooses.
+     * The app itself never sees the gallery or the camera, only the one picture that was chosen, so it needs no permission.
+     */
+    private final class Chooser extends WebChromeClient {
+        @SuppressWarnings("deprecation")
+        @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> back, FileChooserParams q) {
+            if (chosen != null) chosen.onReceiveValue(null);
+            chosen = back;
+            try {
+                Shot.file(MainActivity.this).delete();
+                if (q.isCaptureEnabled()) {
+                    Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, Shot.AT).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    i.setClipData(ClipData.newRawUri("", Shot.AT));
+                    startActivityForResult(i, 2);
+                } else if (Build.VERSION.SDK_INT >= 33) startActivityForResult(new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*"), 1);
+                else startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 1);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "chooser: " + e);
+                chosen = null;
+                back.onReceiveValue(null);
+                Toast.makeText(MainActivity.this, q.isCaptureEnabled() ? "No camera app found" : "No gallery found", Toast.LENGTH_LONG).show();
+            }
+            return true;
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override protected void onActivityResult(int what, int result, Intent data) {
+        super.onActivityResult(what, result, data);
+        if (chosen == null || what != 1 && what != 2) return;
+        Uri u = result != RESULT_OK ? null : what == 2 ? (Shot.file(this).length() > 0 ? Shot.AT : null) : data == null ? null : data.getData();
+        chosen.onReceiveValue(u == null ? null : new Uri[] {u});
+        chosen = null;
+        if (what == 2) ui.postDelayed(() -> { if (chosen == null) Shot.file(this).delete(); }, 180_000);
+    }
+
     private final class Client extends WebViewClient {
         @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest q) {
             Uri u = q.getUrl();
@@ -181,6 +222,7 @@ public class MainActivity extends Activity {
             root.removeView(v);
             v.destroy();
             web = null;
+            chosen = null;
             if (++gone < 4) start(); else say("The game was closed because this phone ran out of memory. Close other apps and open it again.");
             return true;
         }

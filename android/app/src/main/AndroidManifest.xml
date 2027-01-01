@@ -16,5 +16,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- one file for the photo that the camera app takes for a private message (Shot.java) -->
+        <provider android:name=".Shot" android:authorities="io.github.itschoudhary.blockcity.shot" android:exported="false" android:grantUriPermissions="true" />
     </application>
 </manifest>
