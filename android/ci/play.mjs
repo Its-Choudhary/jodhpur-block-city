@@ -16,6 +16,11 @@ try {
     adb('shell', 'input', 'keyevent', 'KEYCODE_HOME'); await sleep(3000); adb('shell', 'am', 'start', '-n', 'io.github.itschoudhary.blockcity/.MainActivity'); await sleep(4000); ok(await js(`return G.state==='pause'&&G.Game.has()`), 'after the home button: paused and saved');
   } else {
     ok(await js(`return !!document.querySelector('.ttl [data-a="load"]')`), 'the saved game is still there after closing the app'); await tap('.ttl [data-a="load"]'); ok(await until(`G.state==='play'`, 90000), 'Continue works'); await sleep(6000); shot('5-continue');
+    // the phone in the game: a selfie, and saving it in the photos of the real phone
+    await js(`const P=G.Phone;P.open();await new Promise(r=>setTimeout(r,1500));P.app('cam');P.flip();`); await sleep(4000); shot('6-selfie'); await js(`G.Phone.shoot()`); ok(await until(`G.Phone.list.length>0`, 20000), 'a selfie is taken'); await sleep(3000); await js(`G.Phone.close()`);
+    ok(await js(`return !!window.AppPhotos&&AppPhotos.save('jodhpur_ci_test.jpg',await new Promise(r=>{const c=document.createElement('canvas');c.width=c.height=64;c.getContext('2d').fillRect(0,0,64,64);r(c.toDataURL('image/jpeg').split(',')[1]);}))`), 'the app saves a photo');
+    ok(await js(`return !AppPhotos.save('../x.jpg','AAAA')&&!AppPhotos.save('jodhpur_a.jpg','AAAAAAAA')&&!AppPhotos.save('notes.txt','AAAA')`), 'other names and other files are refused');
+    const q = String(adb('shell', 'content query --uri content://media/external/images/media --projection _display_name:relative_path:_size:is_pending')); note(q.trim().slice(0, 300)); ok(/jodhpur_ci_test\.jpg, relative_path=Pictures\/Jodhpur\/, _size=[1-9]/.test(q), 'the photo is in the album Jodhpur of the phone');
     note('gone on with ' + await js(`return G.qName+', '+Math.round(G.R.fps)+' pictures a second without a graphics chip'`));
   }
 } catch (e) { ok(false, String(e.stack || e)); }
