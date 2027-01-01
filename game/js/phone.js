@@ -31,7 +31,10 @@
   const date = (t) => { const d = new Date(t), z = (n) => String(n).padStart(2, '0'); return [`${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`, `${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`]; };
   const name = (m) => `jodhpur_${date(m.id).join('_')}_${(m.at || 'city').normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'city'}.jpg`;
   const b64 = (b) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.readAsDataURL(b); });
-  const save = async (blob, n) => {
+  const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  // true: it is stored. An iPhone keeps downloads in Files, its photos can only be reached through the share sheet ("Save Image")
+  const save = P.save = async (blob, n) => {
+    if (IOS && blob.type === 'image/jpeg' && navigator.canShare) { const f = new File([blob], n, { type: 'image/jpeg' }); if (navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return 2; } catch (e) { if (e.name === 'AbortError') return false; } } }
     if (G.App) { const A = window.AppPhotos; if (!A) { H.toast('Saving photos needs the newest version of the app. You find it in the main menu.'); H.newApp = 1; return false; } const ok = A.save(n, await b64(blob)); H.toast(ok ? 'Saved in the photos of your phone, album Jodhpur' : 'This phone did not allow it. Android 10 or newer is needed.'); return ok; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); return true; };
   // all photos as one file: a ZIP without compression (photos are packed already)
