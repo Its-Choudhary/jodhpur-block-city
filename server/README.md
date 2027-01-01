@@ -42,7 +42,7 @@ Two players can write to each other without anybody else in the city seeing it: 
 - The same filter as in the chat, at most 200 letters, five new people at once. **Block** stops all messages from a player.
 - **The server master can read everything**, private messages too, also old ones: chat window, **All messages**. The inbox and the page where a player types the name say so. Leave those lines in: people have to know who can read what they write.
 - **Photos in private messages** (real ones, from the camera or the gallery) go to one person only, and only to somebody who has answered at least once. The game draws every photo anew before it is sent, so the place and the camera that a phone writes into its photos are not sent along, and the server refuses pictures that contain such data. At most 40 a day from one player. They have a table of their own (`Letters` in `photos.js`) and never appear in City photos.
-- A received photo is covered until the player taps it. One report is enough: then nobody but the server master sees it until he has looked at it, and the sender cannot delete it any more. Otherwise the sender can delete it for both. The server master can see and remove every photo, the page where a photo is sent says so. Leave that line in.
+- A received photo is covered until the player taps it. One report is enough: then nobody but the server master sees it until he has looked at it. Players cannot delete a photo after sending it. The server master can see and remove every photo. The line below every private conversation says that he can see them. Leave that line in.
 - `npm run online` keeps messages and photos only until the program ends.
 
 ## City photos

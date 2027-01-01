@@ -47,7 +47,7 @@ export class Photos {
 }
 
 // Photos in private messages: real pictures from the camera or the gallery of a phone, for one person only. They have a table of their own, so the photo wall can never show one.
-// x: 0 shown, 1 the other person reported it: nobody but the server master sees it until he has looked, 2 looked at and fine. The window where a photo is sent says who can see it.
+// x: 0 shown, 1 the other person reported it: nobody but the server master sees it until he has looked, 2 looked at and fine. The inbox says who can see it.
 export const LKEEP = 3000, LDAY = 40, TEXT = '[Photo]'; // photos kept, photos of one person in 24 hours, the line that old versions of the game show
 export class Letters {
   constructor(sql, clock = Date.now) {
@@ -60,8 +60,8 @@ export class Letters {
   small(id) { const r = this.one('SELECT t FROM ppic WHERE id = ?', id); return r ? bytes(r.t) : null; }
   part(id, p, boss, o, len) { const r = this.one('SELECT a, b, x, length(j) AS n, substr(j, ?, ?) AS d FROM ppic WHERE id = ?', o + 1, len, id); return this.may(r, p, boss) ? { n: r.n, b: bytes(r.d) } : null; }
   report(id, p) { const r = this.one('SELECT b, x FROM ppic WHERE id = ?', id); if (!r || r.b !== p || r.x) return false; this.sql('UPDATE ppic SET x = 1 WHERE id = ?', id); return true; }
-  // who sent it can delete it for both, but not after it was reported. Gives the two people, or null
-  drop(id, p, boss) { const r = this.one('SELECT msg, a, b, x FROM ppic WHERE id = ?', id); if (!r || (!boss && (r.a !== p || r.x === 1))) return null; this.sql('DELETE FROM ppic WHERE id = ?', id); this.sql('UPDATE msg SET m = ? WHERE id = ?', '[Photo deleted]', r.msg); return [r.a, r.b]; }
+  // players cannot delete a photo that was sent only the server master removes one. Gives the two people, or null
+  drop(id, p, boss) { const r = this.one('SELECT msg, a, b FROM ppic WHERE id = ?', id); if (!r || !boss) return null; this.sql('DELETE FROM ppic WHERE id = ?', id); this.sql('UPDATE msg SET m = ? WHERE id = ?', '[Photo deleted]', r.msg); return [r.a, r.b]; }
   fine(id) { this.sql('UPDATE ppic SET x = 2 WHERE id = ?', id); }
   waiting() { return this.one('SELECT COUNT(*) AS c FROM ppic WHERE x = 1').c; }
 }
