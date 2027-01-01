@@ -30,3 +30,4 @@ node_modules/
 /android/app/src/main/assets/
 /android/app/src/main/res/drawable-nodpi/icon.png
 *.apk
+server/supabase/.temp/

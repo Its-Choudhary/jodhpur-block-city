@@ -14,14 +14,16 @@
   const plain = (b) => { const o = [b.subarray(0, 2)]; let p = 2; while (p + 4 < b.length && b[p] === 255 && b[p + 1] !== 0xda) { const m = b[p + 1], l = (b[p + 2] << 8) | b[p + 3], e = p + 2 + l; if (!(m === 0xfe || (m > 0xe0 && m < 0xf0 && !(m === 0xe2 && l <= 4000)))) o.push(b.subarray(p, e)); p = e; } o.push(b.subarray(p)); const r = new Uint8Array(o.reduce((n, q) => n + q.length, 0)); let k = 0; for (const q of o) { r.set(q, k); k += q.length; } return r; }; F.plain = plain;
   const draw = async (img, side, max, qs) => { let k = Math.min(1, side / Math.max(img.width, img.height)); for (let i = 0; i < 5; i++, k *= 0.8) { const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height); for (const q of qs) { const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', q)); if (b && b.size <= max) return { b: plain(new Uint8Array(await b.arrayBuffer())), w: c.width, h: c.height }; } } return null; };
   // to: a person of the inbox; without it the photo goes to the wall
-  F.send = async (blob, place, told, to) => {
-    if (!F.can()) throw new Error('lost'); if (sock) throw new Error('fast'); const img = blob instanceof Blob ? await createImageBitmap(blob) : blob, j = await draw(img, SIDE, 150000, [0.82, 0.74, 0.66, 0.56]), t = await draw(img, 220, 6400, [0.7, 0.55, 0.4]); if (img.close) img.close(); if (!j || !t) throw new Error('size');
-    const all = new Uint8Array(t.b.length + j.b.length); all.set(t.b); all.set(j.b, t.b.length);
-    return new Promise((ok, no) => {
-      let at = 0, t0 = now(), timer = setInterval(() => { if (now() - t0 > 15000) sock.fail('lost'); }, 1000); const end = () => { clearInterval(timer); sock = null; };
-      sock = { ok: (id) => { end(); ok(id); }, fail: (w) => { end(); no(new Error(w)); }, next: (o) => { t0 = now(); at = o; told(Math.round((at / all.length) * 100)); const me = sock; setTimeout(() => { if (sock !== me || !F.can()) return; const d = all.subarray(at, at + PART), b = new Uint8Array(8 + d.length); b.fill(255, 0, 4); new DataView(b.buffer).setUint32(4, at, true); b.set(d, 8); N.raw(b); }, 170); } };
-      N.say({ t: 'pu', n: all.length, s: t.b.length, w: j.w, h: j.h, ...(to ? { pm: 1, ...(to.p ? { p: to.p } : { i: to.i }) } : { pl: place || '' }) });
+  // The large photo goes to the album, a server of its own. If that one does not answer, the game server takes a smaller one (near)
+  F.send = async (blob, place, told, to, near) => {
+    if (!F.can()) throw new Error('lost'); if (sock) throw new Error('fast'); const far = F.on > 2 && !near, img = blob instanceof Blob ? await createImageBitmap(blob) : blob, j = far ? await draw(img, 1600, 290000, [0.86, 0.78, 0.7, 0.6]) : await draw(img, SIDE, 150000, [0.82, 0.74, 0.66, 0.56]), t = await draw(img, 220, 6400, [0.7, 0.55, 0.4]); if (img.close && blob instanceof Blob) img.close(); if (!j || !t) throw new Error('size');
+    const all = new Uint8Array(t.b.length + (far ? 0 : j.b.length)); all.set(t.b); if (!far) all.set(j.b, t.b.length);
+    const p = new Promise((ok, no) => {
+      let at = 0, t0 = now(), up = 0; const timer = setInterval(() => { if (now() - t0 > 15000 && !up) sock.fail('lost'); }, 1000); const end = () => { clearInterval(timer); sock = null; };
+      sock = { ok: (id) => { end(); ok(id); }, fail: (w) => { end(); no(new Error(w)); }, next: (o, tk) => { t0 = now(); at = o; const s0 = sock; if (tk) { up = 1; N.album(tk, j.b, told).then(() => { up = 0; t0 = now(); if (sock === s0) N.say({ t: 'pd' }); }, (e) => { if (sock === s0) sock.fail(e.message); }); return; } if (!far) told(Math.round((at / all.length) * 100)); const me = sock; setTimeout(() => { if (sock !== me || !F.can()) return; const d = all.subarray(at, at + PART), b = new Uint8Array(8 + d.length); b.fill(255, 0, 4); new DataView(b.buffer).setUint32(4, at, true); b.set(d, 8); N.raw(b); }, at ? 170 : 0); } };
+      N.say({ t: 'pu', ...(far ? { far: 1 } : {}), n: far ? j.b.length : all.length, s: t.b.length, w: j.w, h: j.h, ...(to ? { pm: 1, ...(to.p ? { p: to.p } : { i: to.i }) } : { pl: place || '' }) });
     });
+    return far ? p.catch((e) => { if (e.message !== 'album' || !F.can()) throw e; return F.send(blob, place, told, to, 1); }) : p;
   };
   // the page before sharing: what happens with the photo
   F.ask = (q, blob, back) => {
@@ -41,7 +43,7 @@
   const card = (q) => { const b = el('button', '', view.g); b.style.backgroundImage = small.has(String(q.id)) ? `url(${small.get(String(q.id))})` : ''; el('span', '', b, `${q.me ? 'You' : q.n}${q.pl ? ', ' + q.pl : ''}`); if (q.r || q.x) el('em', '', b, q.x ? `Hidden${q.r ? ', reported ' + q.r + 'x' : ''}` : `Reported ${q.r}x`); b.onclick = () => { G.Snd && G.Snd.ui(); open(q); }; };
   const fill = () => { if (!view || !view.m.isConnected || !view.g) return; view.g.textContent = ''; for (const q of F.L) card(q); view.inf.textContent = F.L.length ? 'Photos that players took in the city. Tap one to see it large.' : F.rep && boss() ? 'No reported photos.' : 'No photos yet. Be the first: take one with your phone in the game and share it.'; view.more.style.display = F.more ? '' : 'none'; view.more.disabled = false; };
   // the large one, part by part; private ones (pm) come from the inbox and have numbers of their own
-  const jobs = new Map(); F.small = (id) => small.get('p' + id) || ''; F.file = (id) => files.get('p' + id); /* the photo of a message as a file, once it was opened */ F.get = (id, pm) => { const k = (pm ? 'p' : '') + id; return big.has(k) ? Promise.resolve(big.get(k)) : new Promise((ok, no) => { jobs.set(k, { ok, no, b: null }); N.say({ t: 'pg', id, o: 0, ...(pm ? { pm: 1 } : {}) }); }); };
+  const jobs = new Map(); F.small = (id) => small.get('p' + id) || ''; F.file = (id) => files.get('p' + id); /* the photo of a message as a file, once it was opened */ F.get = (id, pm) => { const k = (pm ? 'p' : '') + id; return big.has(k) ? Promise.resolve(big.get(k)) : new Promise((ok, no) => { jobs.set(k, { ok, no, b: null }); N.say({ t: 'pg', id, o: 0, far: 1, ...(pm ? { pm: 1 } : {}) }); }); };
   // one photo, large. The small one is shown until the large one is there
   const open = (q) => {
     const back = view && view.back, again = () => F.menu(back || (() => H.pause())), m = H.openMenu(`<div class="box pan"><img class="phv" style="max-height:52vh"><p class="who"></p><div class="phr">${q.me || boss() ? `<button data-a="rm">${q.me ? 'Take it back' : 'Remove this photo'}</button>` : '<button data-a="rp">Report</button>'}${boss() && (q.x || q.r) ? '<button data-a="ok">It is fine, keep it</button>' : ''}</div><button data-a="b">Back</button></div>`), i = m.querySelector('img'); let sure = 0;
@@ -51,7 +53,8 @@
 
   // ---------------------------------------------------------------- what the server says
   F.hear = (o) => {
-    if (o.t === 'pk') { if (sock) sock.next(o.at | 0); } else if (o.t === 'pu') { if (sock) sock.ok(o.id); } else if (o.t === 'nopu') { if (sock) sock.fail(o.why); }
+    if (o.t === 'pk') { if (sock) sock.next(o.at | 0, o.tk); } else if (o.t === 'pu') { if (sock) sock.ok(o.id); } else if (o.t === 'nopu') { if (sock) sock.fail(o.why); }
+    else if (o.t === 'pv') { const k = (o.pm ? 'p' : '') + o.id, q = jobs.get(k); if (!q) return; const got = (b) => { if (jobs.get(k) === q) { jobs.delete(k); q.ok(url(big, k, b)); } }, no = () => { if (jobs.get(k) === q) { jobs.delete(k); q.no(); } }; N.album(o.tk).then(got, (e) => { if (e.message === 'gone') return no(); setTimeout(() => N.album(o.tk).then(got, no), 1200); }); }
     else if (o.t === 'pn') { const q = N.all.get(o.i); F.un++; if (q && now() - last > 20000 && G.set.chat !== 0) { last = now(); H.toast(`${q.n} shared a photo. ${G.Touch.on ? 'PHONE' : 'Phone (O)'}, City photos`); } }
     else if (o.t === 'rep') { if (G.Master.on) H.toast(`Reported photos wait for you: ${[o.n ? o.n + ' private (CHAT, All messages, Reported)' : '', o.w ? o.w + ' in City photos' : ''].filter(Boolean).join(', ')}`); }
     else if (o.t === 'px') { const id = (o.pm ? 'p' : '') + o.id, q = jobs.get(id); for (const k of [small, big]) { const u = k.get(id); if (u) URL.revokeObjectURL(u); k.delete(id); } if (q) { jobs.delete(id); q.no(); } if (o.pm) return G.Pix.gone(o.id); F.L = F.L.filter((q) => q.id !== o.id); if (view && view.q && view.q.id === o.id && view.m.isConnected) { H.toast('This photo is not there any more'); F.menu(view.back); } else fill(); }

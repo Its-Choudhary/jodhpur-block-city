@@ -3,9 +3,18 @@
 (function () {
   const G = window.G, R = G.R, H = G.HUD, V = G.Veh, pl = G.Player, P = G.Phys, hy = Math.hypot, PI = Math.PI, clamp = G.clamp;
   const CITY = 'wss://jodhpur-block-city.jodhpur-game.workers.dev/ws'; // the public server; tools/check.mjs compares it with the safety line in index.html
+  const ALBUM = 'wss://ijycuvnauenlhbgkndrq.supabase.co/functions/v1/photo'; // the public album for large photos, compared too
   const HERE = location.port === '8792' ? (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws' : CITY;
   const VER = 1, SIZE = 22, NEAR = 450, AWAY = 900;
-  const N = (G.Net = { can: !!HERE, st: 'off', id: -1, name: '', max: 60, all: new Map(), cars: [], sent: 0, got: 0 });
+  // Large photos have a server of their own (server/supabase): one short line for each, so the game itself never waits for them. tk: the ticket from the game server.
+  // With b the photo is sent, without it the photo comes
+  const album = (tk, b, told) => new Promise((ok, no) => {
+    let w, t = 0, iv = 0, was = -1; const end = (f, v) => { clearTimeout(t); clearInterval(iv); w.onopen = w.onclose = w.onmessage = w.onerror = null; try { w.close(); } catch (e) { /* closed already */ } f(v); }, bad = (e) => end(no, new Error(typeof e === 'string' ? e : 'album')), live = () => { clearTimeout(t); t = setTimeout(bad, 12000); };
+    try { w = new WebSocket(HERE === CITY ? ALBUM : HERE.replace(/ws$/, 'photo')); } catch (e) { return no(new Error('album')); } w.binaryType = 'arraybuffer'; live();
+    w.onopen = () => { live(); w.send(tk); if (!b) return; w.send(b); iv = setInterval(() => { const n = w.bufferedAmount; if (n === was) return; was = n; live(); if (told) told(Math.round((1 - Math.min(1, n / b.length)) * 99)); }, 120); };
+    w.onmessage = (e) => { const d = e.data; if (typeof d === 'string') return b && d === 'ok' ? end(ok, d) : bad(d === 'no.kind' || d === 'no.size' ? d.slice(3) : d === 'no.gone' ? 'gone' : 'album'); if (!b) end(ok, new Uint8Array(d)); }; w.onerror = w.onclose = bad;
+  });
+  const N = (G.Net = { album, can: !!HERE, st: 'off', id: -1, name: '', max: 60, all: new Map(), cars: [], sent: 0, got: 0 });
   let ws = null, wait = 0, tries = 0, tags = null, chip = null, told = '', lastLook = '', tl = 0, still = 0, order = [], to = 0, ro = 0, tm = 0, joinT = 0;
   const plain = (s) => String(s || '').replace(/[^\p{L}\p{M}\d _.-]/gu, '').slice(0, 24), col3 = (c) => (Array.isArray(c) ? [0, 1, 2].map((i) => clamp(+c[i] || 0, 0, 1)) : [0.5, 0.5, 0.5]);
   const NC = ['#ff7a5c', '#5cc8ff', '#7be07b', '#ffd34d', '#ff8fd0', '#b79bff', '#4fe0c8', '#ffab4d', '#a8d84f', '#8fb4ff'], colour = (i) => NC[(i * 7) % NC.length];
@@ -36,7 +45,7 @@
     else if (o.t === 'noms') G.Master.told(-1);
     else if (o.t === 'p' || o.t === 'ev') X.word(o);
     else if (o.t === 'say' || o.t === 'nosay') G.Chat.hear(o);
-    else if (/^(pu|pk|nopu|pn|px|pf|rep)$/.test(o.t)) G.Feed.hear(o);
+    else if (/^(pu|pk|pv|nopu|pn|px|pf|rep)$/.test(o.t)) G.Feed.hear(o);
     else if (/^(mail|pm|nopm|box|th|all|new)$/.test(o.t)) G.Mail.hear(o);
     else if (o.t === 'no') { if (o.why === 'full') { say(`The city is full (${N.max} of ${N.max}). You play alone until a place is free.`); again(20); } else { N.stop(); if (o.why === 'name') { G.set.net = 0; G.saveSet(); say('Please choose another name: Pause, then Play online.'); } else say('A new version of the game is out. Reload the page to play online.'); } } };
   const bytes = (buf) => { const v = new DataView(buf); if (buf.byteLength < 5) return; N.got += buf.byteLength; if (v.getUint8(0) > 2 && v.getUint8(0) < 7) return G.Feed.bytes(v); if (v.getUint8(0) === 2) { for (let p = 5; p + 3 <= buf.byteLength; ) { const n = v.getUint16(p + 1, true); if (p + 3 + n > buf.byteLength) break; X.hear(v.getUint8(p), v, p + 3, n); p += 3 + n; } return; } if (v.getUint8(0) !== 1) return; const st = v.getUint32(1, true);

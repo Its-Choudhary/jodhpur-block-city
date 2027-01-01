@@ -15,3 +15,5 @@ new_sqlite_classes = ["City"]
 [vars]
 # fingerprint of the key of the server master (npm run master-key). It is not the key.
 MASTER = "c455974ba45a59b5ce8adcf726f675e908f886fb21a75ae0f6384ffcc82d0cc6"
+# the album: where the large photos are (folder supabase). Empty: all photos go through this server
+PHOTOS = "https://ijycuvnauenlhbgkndrq.supabase.co/functions/v1/photo"

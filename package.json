@@ -22,6 +22,7 @@
     "server-login": "npx --yes wrangler@4 login",
     "master-key": "node tools/master.mjs",
     "server-up": "cd server && npx --yes wrangler@4 deploy",
+    "photos-up": "cd server && npx --yes supabase@latest functions deploy photo --use-api --project-ref ijycuvnauenlhbgkndrq",
     "build": "node tools/build.mjs",
     "check": "node tools/check.mjs",
     "buses": "node tools/buslines.mjs",

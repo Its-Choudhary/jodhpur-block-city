@@ -9,26 +9,20 @@ const MAKE = [
   'CREATE INDEX IF NOT EXISTS pic_a ON pic (a, at)',
   'CREATE TABLE IF NOT EXISTS picrep (pic INTEGER NOT NULL, p INTEGER NOT NULL, PRIMARY KEY (pic, p)) WITHOUT ROWID',
 ];
+// k: the name of the large photo in the album (album.js). Older photos have none, they are here themselves (j)
+const NONE = new Uint8Array(0), more = (sql, t) => { try { if (!sql(`SELECT name FROM pragma_table_info('${t}') WHERE name = 'k'`).length) sql(`ALTER TABLE ${t} ADD COLUMN k TEXT NOT NULL DEFAULT ''`); } catch { /* the database has a break: messages without photos still work */ } };
 const bytes = (b) => (b instanceof Uint8Array ? b : new Uint8Array(b));
-// a plain JPEG? Gives [width, height], or 0. Parts that carry other data (camera, place, comments) are refused, and so is anything behind the end of the picture.
-export function jpeg(b) {
-  const n = b.length; if (n < 120 || b[0] !== 0xff || b[1] !== 0xd8 || b[n - 2] !== 0xff || b[n - 1] !== 0xd9) return 0; let p = 2, size = 0;
-  while (p + 4 < n) {
-    if (b[p] !== 0xff) return 0; const m = b[p + 1], l = (b[p + 2] << 8) | b[p + 3]; if (l < 2 || p + 2 + l > n) return 0;
-    if ((m >= 0xc0 && m <= 0xc2) && l >= 8) size = [(b[p + 7] << 8) | b[p + 8], (b[p + 5] << 8) | b[p + 6]];
-    else if (!(m === 0xe0 || m === 0xe2 || m === 0xdb || m === 0xc4 || m === 0xdd || m === 0xda) || (m === 0xe2 && l > 4000)) return 0; // e2: colours
-    p += 2 + l; if (m !== 0xda) continue; if (!size) return 0;
-    for (let i = p; i < n - 2; i++) if (b[i] === 0xff && b[i + 1] === 0xd9) return 0; return size;
-  }
-  return 0;
-}
+import { jpeg } from './supabase/functions/photo/jpeg.js';
+export { jpeg };
 
 export class Photos {
-  constructor(sql, clock = Date.now) { this.sql = sql; this.clock = clock; for (const q of MAKE) sql(q); }
+  constructor(sql, clock = Date.now) { this.sql = sql; this.clock = clock; for (const q of MAKE) sql(q); more(sql, 'pic'); }
+  key(id) { const r = this.one('SELECT k FROM pic WHERE id = ?', id); return r ? r.k : ''; }
+  far(id, p, boss) { const r = this.one('SELECT a, x, k FROM pic WHERE id = ?', id); return r && (boss || r.x !== 1 || r.a === p) ? r.k : ''; } // its name in the album (album.js)
   one(q, ...v) { return this.sql(q, ...v)[0]; }
   today(a) { return this.one('SELECT COUNT(*) AS c FROM pic WHERE a = ? AND at > ?', a, this.clock() - 86400000).c; }
-  add(a, n, pl, w, h, t, j) {
-    const id = this.one('INSERT INTO pic (a, n, at, pl, w, h, t, j) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id', a, n, this.clock(), pl, w, h, t, j).id;
+  add(a, n, pl, w, h, t, j, k = '') {
+    const id = this.one('INSERT INTO pic (a, n, at, pl, w, h, t, j, k) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id', a, n, this.clock(), pl, w, h, t, j || NONE, k).id;
     if (id > KEEP) { this.sql('DELETE FROM pic WHERE id <= ?', id - KEEP); this.sql('DELETE FROM picrep WHERE pic <= ?', id - KEEP); } return id;
   }
   // one page, the newest first. before: only older ones. boss: also the hidden ones, rep: only those that somebody reported
@@ -51,11 +45,13 @@ export class Photos {
 export const LKEEP = 3000, LDAY = 40, TEXT = '[Photo]'; // photos kept, photos of one person in 24 hours, the line that old versions of the game show
 export class Letters {
   constructor(sql, clock = Date.now) {
-    this.sql = sql; this.clock = clock; sql('CREATE TABLE IF NOT EXISTS ppic (id INTEGER PRIMARY KEY AUTOINCREMENT, msg INTEGER NOT NULL UNIQUE, a INTEGER NOT NULL, b INTEGER NOT NULL, at INTEGER NOT NULL, w INTEGER NOT NULL, h INTEGER NOT NULL, t BLOB NOT NULL, j BLOB NOT NULL, x INTEGER NOT NULL DEFAULT 0)'); sql('CREATE INDEX IF NOT EXISTS ppic_a ON ppic (a, at)');
+    this.sql = sql; this.clock = clock; sql('CREATE TABLE IF NOT EXISTS ppic (id INTEGER PRIMARY KEY AUTOINCREMENT, msg INTEGER NOT NULL UNIQUE, a INTEGER NOT NULL, b INTEGER NOT NULL, at INTEGER NOT NULL, w INTEGER NOT NULL, h INTEGER NOT NULL, t BLOB NOT NULL, j BLOB NOT NULL, x INTEGER NOT NULL DEFAULT 0)'); sql('CREATE INDEX IF NOT EXISTS ppic_a ON ppic (a, at)'); more(sql, 'ppic');
   }
   one(q, ...v) { return this.sql(q, ...v)[0]; }
   today(a) { return this.one('SELECT COUNT(*) AS c FROM ppic WHERE a = ? AND at > ?', a, this.clock() - 86400000).c; }
-  add(msg, a, b, w, h, t, j) { const id = this.one('INSERT INTO ppic (msg, a, b, at, w, h, t, j) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id', msg, a, b, this.clock(), w, h, t, j).id; if (id > LKEEP) this.sql('DELETE FROM ppic WHERE id <= ?', id - LKEEP); return id; }
+  key(id) { const r = this.one('SELECT k FROM ppic WHERE id = ?', id); return r ? r.k : ''; }
+  far(id, p, boss) { const r = this.one('SELECT a, b, x, k FROM ppic WHERE id = ?', id); return this.may(r, p, boss) ? r.k : ''; }
+  add(msg, a, b, w, h, t, j, k = '') { const id = this.one('INSERT INTO ppic (msg, a, b, at, w, h, t, j, k) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id', msg, a, b, this.clock(), w, h, t, j || NONE, k).id; if (id > LKEEP) this.sql('DELETE FROM ppic WHERE id <= ?', id - LKEEP); return id; }
   may(r, p, boss) { return !!r && (!!boss || (p > 0 && r.x !== 1 && (r.a === p || r.b === p))); }
   small(id) { const r = this.one('SELECT t FROM ppic WHERE id = ?', id); return r ? bytes(r.t) : null; }
   part(id, p, boss, o, len) { const r = this.one('SELECT a, b, x, length(j) AS n, substr(j, ?, ?) AS d FROM ppic WHERE id = ?', o + 1, len, id); return this.may(r, p, boss) ? { n: r.n, b: bytes(r.d) } : null; }

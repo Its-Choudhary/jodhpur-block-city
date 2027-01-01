@@ -1,0 +1,4 @@
+# the album for the large photos (functions/photo). It checks its own tickets, so Supabase must not ask for a login
+[functions.photo]
+verify_jwt = false
+entrypoint = "./functions/photo/index.js"
