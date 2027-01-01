@@ -4,9 +4,9 @@ import http from 'node:http'; import fs from 'node:fs'; import path from 'node:p
 import { Room, MAX, TICK } from './room.js';
 const D = path.join(path.dirname(fileURLToPath(import.meta.url)), '../game'), lan = process.argv.includes('lan'), port = +(process.argv.find((a) => /^\d{4,5}$/.test(a)) || 8792);
 const M = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg' };
-// private messages: in the memory only, they are gone when this program ends. An older Node without a database: no inbox.
-let post = null; try { const { DatabaseSync } = await import('node:sqlite'), { Post } = await import('./post.js'), db = new DatabaseSync(':memory:'); post = new Post((q, ...v) => db.prepare(q).all(...v)); } catch { console.log('No inbox: this needs Node 22.13 or newer.'); }
-const room = new Room(Date.now, process.env.BOTS ? 100 : undefined, process.env.MASTER, post); setInterval(() => room.tick(), TICK);
+// private messages and shared photos: in the memory only, they are gone when this program ends. An older Node without a database: no inbox.
+let post = null, pics = null; try { const { DatabaseSync } = await import('node:sqlite'), { Post } = await import('./post.js'), { Photos } = await import('./photos.js'), db = new DatabaseSync(':memory:'), sql = (q, ...v) => db.prepare(q).all(...v); post = new Post(sql); pics = new Photos(sql); } catch { console.log('No inbox: this needs Node 22.13 or newer.'); }
+const room = new Room(Date.now, process.env.BOTS ? 100 : undefined, process.env.MASTER, post, pics); setInterval(() => room.tick(), TICK);
 
 const frame = (op, b) => { const n = b.length, h = n < 126 ? Buffer.from([128 | op, n]) : n < 65536 ? Buffer.from([128 | op, 126, n >> 8, n & 255]) : null; return Buffer.concat([h, b]); };
 function talk(s, ip) {

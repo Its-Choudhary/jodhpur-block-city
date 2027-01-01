@@ -13,7 +13,7 @@
   const DRIVER = 1, RAIL = 2, PARKED = 4, DEAD = 8, SIREN = 16, BRAKE = 32, FIRE = 64, SMOKE = 128, BUSY = 256, LOCKED = 512, HIDDEN = 1024, COP = 2048, HORN = 4096, DOORS = 8192, QUIET = 16384, HOT = 32768;
   // and a person
   const DOWN = 1, GONE = 2, WORK = 4, HID = 8, AWAY = 16;
-  const at = { x: 0, y: 0, a: 0, z: 0 }, ms = () => performance.now() - (X.off || 0), me = () => N.id, beats = (va, oa, vb, ob) => { const d = (va - vb) & 255; return d ? d < 128 : oa < ob; };
+  const at = { x: 0, y: 0, a: 0, z: 0 }, ms = () => performance.now() - (X.off || 0), me = () => N.id; X.time = ms; const beats = (va, oa, vb, ob) => { const d = (va - vb) & 255; return d ? d < 128 : oa < ob; };
   const looks = new Map(), tomb = new Map(); let gen = 1, cnt = (Math.random() * 1024) | 0, joinT = -1e9, tM = 0, tR = 0, tE = 0, tP = 0, pings = 0, ring = 0, leaving = 0, best = 1e9;
   const idFor = (M) => { for (let i = 0; i < 1024; i++) { const n = (me() << 10) | (cnt = (cnt + 1) & 1023); if (!M.has(n) && !tomb.has(n)) return n; } return 0; };
   const active = (q) => q.wT !== undefined && ms() - q.wT < 1700;

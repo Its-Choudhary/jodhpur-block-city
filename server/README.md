@@ -28,7 +28,7 @@ The free Cloudflare plan is enough and needs no card.
 
 The name a player typed, the look, the place in the game and the traffic round the player, only while that player is online. Names with phone numbers or rude words are refused.
 
-**What is saved:** the chat and the private messages, with the names and the time, in the database of the server (the newest 200,000 lines). For the inbox also a fingerprint of the random number of the device. No address, no phone number, no place.
+**What is saved:** the chat and the private messages, with the names and the time, in the database of the server (the newest 200,000 lines), and the photos that players share (the newest 1,500) with the name, the time and the name of the place in the game. For the inbox also a fingerprint of the random number of the device. No address, no phone number, no place.
 
 ## The chat
 
@@ -43,9 +43,16 @@ Two players can write to each other without anybody else in the city seeing it: 
 - **The server master can read everything**, private messages too, also old ones: chat window, **All messages**. The inbox and the page where a player types the name say so. Leave those lines in: people have to know who can read what they write.
 - `npm run online` keeps messages only until the program ends.
 
+## City photos
+Players can share photos that they took with the phone in the game. Everybody online sees them in **City photos**. The rules are in `photo()` and `piece()` in `room.js`, the database is in `photos.js`.
+
+- Only photos of the game, not files from the device. The server takes only plain JPEG pictures without camera data, at most 170 KB, 20 a day from one player. They travel in small parts, so the game goes on smoothly.
+- A player can take the own photo back. Others can report a photo; after three reports nobody sees it until the server master has looked at it.
+- The server master can see and remove every photo. The page where a player shares a photo says so. Leave that line in.
+
 ## The server master
 
-The owner of a server can show himself in gold with a crown and the words SERVER MASTER, and switch back to a normal player at any time. Everybody sees it. As the server master he can read all messages, see above. It gives no other powers.
+The owner of a server can show himself in gold with a crown and the words SERVER MASTER, and switch back to a normal player at any time. Everybody sees it. As the server master he can read all messages and remove shared photos, see above.
 
 1. `npm run master-key` makes a long random key. It is saved in a file outside this folder and never shown. Only its fingerprint is written to `wrangler.toml`; nobody can work out the key from it.
 2. `npm run server-up`.

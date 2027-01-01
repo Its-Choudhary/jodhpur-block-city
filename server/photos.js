@@ -1,0 +1,46 @@
+// The photo wall: photos that players took with the phone in the game and share with the city. Kept in the database of the server.
+// It needs the same function as post.js, sql(query, ...values) -> rows. Pictures go in and out as Uint8Array.
+//
+// Only JPEG pictures without extra data are taken, so no file can carry a place or a camera name along. Who shared a photo can take it back, other players can report it:
+// after HIDE reports by different people nobody sees it until the server master has looked at it. The game says so on the page where a photo is shared. Please keep it like that.
+export const BIG = 170000, SMALL = 6500, SIDE = 1600, PAGE = 6, KEEP = 1500, DAY = 20, HIDE = 3; // bytes of a photo with its small one, bytes of the small one, longest side, photos of one page, photos kept, photos of one player in 24 hours
+const MAKE = [
+  'CREATE TABLE IF NOT EXISTS pic (id INTEGER PRIMARY KEY AUTOINCREMENT, a INTEGER NOT NULL, n TEXT NOT NULL, at INTEGER NOT NULL, pl TEXT NOT NULL, w INTEGER NOT NULL, h INTEGER NOT NULL, t BLOB NOT NULL, j BLOB NOT NULL, r INTEGER NOT NULL DEFAULT 0, x INTEGER NOT NULL DEFAULT 0)', // r: reports, x: 0 shown, 1 hidden, 2 looked at and fine
+  'CREATE INDEX IF NOT EXISTS pic_a ON pic (a, at)',
+  'CREATE TABLE IF NOT EXISTS picrep (pic INTEGER NOT NULL, p INTEGER NOT NULL, PRIMARY KEY (pic, p)) WITHOUT ROWID',
+];
+const bytes = (b) => (b instanceof Uint8Array ? b : new Uint8Array(b));
+// a plain JPEG? Gives [width, height], or 0. Parts that carry other data (camera, place, comments) are refused, and so is anything behind the end of the picture.
+export function jpeg(b) {
+  const n = b.length; if (n < 120 || b[0] !== 0xff || b[1] !== 0xd8 || b[n - 2] !== 0xff || b[n - 1] !== 0xd9) return 0; let p = 2, size = 0;
+  while (p + 4 < n) {
+    if (b[p] !== 0xff) return 0; const m = b[p + 1], l = (b[p + 2] << 8) | b[p + 3]; if (l < 2 || p + 2 + l > n) return 0;
+    if ((m >= 0xc0 && m <= 0xc2) && l >= 8) size = [(b[p + 7] << 8) | b[p + 8], (b[p + 5] << 8) | b[p + 6]];
+    else if (!(m === 0xe0 || m === 0xe2 || m === 0xdb || m === 0xc4 || m === 0xdd || m === 0xda) || (m === 0xe2 && l > 4000)) return 0; // e2: colours
+    p += 2 + l; if (m !== 0xda) continue; if (!size) return 0;
+    for (let i = p; i < n - 2; i++) if (b[i] === 0xff && b[i + 1] === 0xd9) return 0; return size;
+  }
+  return 0;
+}
+
+export class Photos {
+  constructor(sql, clock = Date.now) { this.sql = sql; this.clock = clock; for (const q of MAKE) sql(q); }
+  one(q, ...v) { return this.sql(q, ...v)[0]; }
+  today(a) { return this.one('SELECT COUNT(*) AS c FROM pic WHERE a = ? AND at > ?', a, this.clock() - 86400000).c; }
+  add(a, n, pl, w, h, t, j) {
+    const id = this.one('INSERT INTO pic (a, n, at, pl, w, h, t, j) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id', a, n, this.clock(), pl, w, h, t, j).id;
+    if (id > KEEP) { this.sql('DELETE FROM pic WHERE id <= ?', id - KEEP); this.sql('DELETE FROM picrep WHERE pic <= ?', id - KEEP); } return id;
+  }
+  // one page, the newest first. before: only older ones. boss: also the hidden ones, rep: only those that somebody reported
+  page(p, before, boss, rep) {
+    const L = this.sql(`SELECT id, a, n, at, pl, w, h, r, x, t FROM pic WHERE id < ?${boss ? '' : ' AND (x <> 1 OR a = ?)'}${boss && rep ? ' AND r > 0 AND x <> 2' : ''} ORDER BY id DESC LIMIT ?`, before || 9e15, ...(boss ? [] : [p]), PAGE + 1);
+    return { more: L.length > PAGE ? 1 : 0, L: L.slice(0, PAGE).map((r) => ({ id: r.id, n: r.n, at: r.at, pl: r.pl, w: r.w, h: r.h, me: r.a === p ? 1 : 0, x: r.x === 1 ? 1 : 0, ...(boss ? { r: r.r } : {}) })), T: L.slice(0, PAGE).map((r) => [r.id, bytes(r.t)]) };
+  }
+  part(id, p, boss, o, len) { const r = this.one('SELECT a, x, length(j) AS n, substr(j, ?, ?) AS b FROM pic WHERE id = ?', o + 1, len, id); return r && (boss || r.x !== 1 || r.a === p) ? { n: r.n, b: bytes(r.b) } : null; }
+  report(id, p) {
+    const r = this.one('SELECT a, x FROM pic WHERE id = ?', id); if (!r || r.a === p || this.one('SELECT 1 AS y FROM picrep WHERE pic = ? AND p = ?', id, p)) return false;
+    this.sql('INSERT INTO picrep (pic, p) VALUES (?, ?)', id, p); this.sql('UPDATE pic SET r = r + 1, x = CASE WHEN x = 0 AND r + 1 >= ? THEN 1 ELSE x END WHERE id = ?', HIDE, id); return true;
+  }
+  drop(id, p, boss) { const r = this.one('SELECT a FROM pic WHERE id = ?', id); if (!r || (!boss && r.a !== p)) return false; this.sql('DELETE FROM pic WHERE id = ?', id); this.sql('DELETE FROM picrep WHERE pic = ?', id); return true; }
+  fine(id) { this.sql('UPDATE pic SET x = 2 WHERE id = ?', id); } // the server master has looked at it: it stays, whatever is reported
+}

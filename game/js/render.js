@@ -16,7 +16,7 @@ void main(){highp vec2 c=floor(vU+1e-4);highp float h=fract(sin(dot(c,vec2(12.98
     mdl: [HEAD + FOGV + LMF + `layout(location=0)in vec3 aP;layout(location=1)in vec4 aV;layout(location=2)in vec4 aN;layout(location=3)in vec4 aC;layout(location=4)in vec4 i0;layout(location=5)in vec4 i1;layout(location=6)in vec4 i2;layout(location=7)in vec4 i3;uniform vec3 uSun,uSunC,uAmb;uniform vec4 uI,uJ;uniform float uNight;out vec4 vC;
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 // people: 9/10 thigh right/left, 11/12 shin, 13/14 upper arm, 15/16 forearm, 17 head, 18 chest, 19 hips. i1.z = step phase, i1.w = how far they step, i2.w = pose: 1 aim, 2 sit, 3 punch, 4 hands up, 5 eat, 6 swing, 7 carry, 8 kneel and aim, 9 jump, 10 fly, 11 drive (step phase = shoulder + 8*(10+turn of the wheel), how far = elbow)
-float hd=0.;
+float hd=0.,cw=0.; // cw: how far down somebody crouches, 0 to 1
 void body(inout vec3 p,inout vec3 n,float k,vec3 pv){float s=1.,q=i2.w;if(q>90.){s=q-100.;q=0.;}
 float S=i1.z,A=i1.w,G=smoothstep(.76,.95,A),W=max(0.,A-.06)*1.07,d=mod(k,2.)>.5?1.:-1.,f=S+(d<0.?3.14159:0.),sf=sin(f),up=1.,ln=.05*W+.17*G;
 float h=W*(sf+.1*A),kn=W*(.16+(1.+.75*G)*max(0.,cos(f+.3))),sh=-A*sf*(.7+.15*G),el=.17+.45*A+G*.85,sw=.03,sp=0.;
@@ -34,12 +34,18 @@ h=d>0.?.05:-.06;kn=.05;ln=0.;up=0.;if(q<17.5){if(d>0.){sh=1.22+S;el=.05;sw=.02;}
 else if(q<18.5){sh=.72;el=1.42;sw=.62;}else if(q<19.5){sh=d>0.?.5:.62;el=1.15;sw=d>0.?1.0:.92;}else if(q<20.5){sh=-.4;el=1.35;sw=-.7;}else if(q<21.5){sh=1.;el=.95;sw=.3;}else if(d>0.){sh=.62;el=1.35;sw=.4;}else{sh=.06;el=.22;}}
 else if(q>10.5){float t=floor(S/8.);h=1.42;kn=1.35;sp=.13;sh=S-8.*t+d*(t-10.)*.03;el=A;sw=.15;up=0.;ln=.06;W=0.;}
 else if(q>9.5){h=-.06+.07*sin(S*3.)*d;kn=.14;up=0.;ln=0.;if(d>0.){sh=2.95;el=0.;}else{sh=-.2;el=.1;}}
-if(k<12.5){float L=.4*s;vec3 r=p-pv;if(k>10.5){r.xz=rot(h-kn)*r.xz;n.xz=rot(h-kn)*n.xz;r+=vec3(sin(h)*L,0.,-cos(h)*L);pv.z+=L;}else{r.xz=rot(h)*r.xz;n.xz=rot(h)*n.xz;}r.y+=d*sp*clamp(r.x/L,0.,1.);p=pv+r;}
+float c=(q<1.5||q>2.5&&q<3.5||q>4.5&&q<7.5)?cw:0.,wc=min(1.,c*2.);
+if(c>0.){/* crouching: the feet are put on the ground, hip and knee angles follow from that (the same numbers are in L.hand, life.js) */
+ln+=.3*c;if(q<.5){sh=mix(sh,.42-A*sf*.25,c);el=mix(el,1.05,c);}else if(q<1.5)sh+=.3*c;
+float m=smoothstep(.05,.3,A),tx=-d*.13*c+.3*m*sf,tz=.78-.4*c-.11*m*max(0.,cos(f)),r=min(length(vec2(tx,tz)),.779),h2=atan(tx,tz)+acos(clamp((.0156+r*r)/(.8*r),-1.,1.));
+kn=mix(kn,h2-atan(tx-.4*sin(h2),tz-.4*cos(h2)),wc);h=mix(h,h2,wc);}
+if(k<12.5){float L=.4*s;vec3 r=p-pv;if(k>10.5){vec3 o=r;r.xz=rot(h-kn)*r.xz;if(p.z<.112*s&&wc>0.){/* the foot stays flat, a foot far behind stands on its toes */float g=.75*min(0.,h-kn+.55);r.xz=mix(r.xz,rot(g)*(o.xz+vec2(0.,.38*s))+s*vec2(-.38*sin(kn-h),-.38*cos(h-kn)-.17*sin(g)),wc);}n.xz=rot(h-kn)*n.xz;r+=vec3(sin(h)*L,0.,-cos(h)*L);pv.z+=L;}else{r.xz=rot(h)*r.xz;n.xz=rot(h)*n.xz;}r.y+=d*sp*clamp(r.x/L,0.,1.);p=pv+r;}
 else{if(k<16.5){float L=.29*s;vec3 r=p-pv;if(k>14.5){r.xz=rot(sh+el)*r.xz;n.xz=rot(sh+el)*n.xz;r+=vec3(sin(sh)*L,0.,-cos(sh)*L);pv.z+=L;}else{r.xz=rot(sh)*r.xz;n.xz=rot(sh)*n.xz;}mat2 y=rot(-d*sw);r.xy=y*r.xy;n.xy=y*n.xy;p=pv+r;}
-else if(k<17.5){vec3 r=p-pv;mat2 y=rot(hd);r.xy=y*r.xy;n.xy=y*n.xy;p=pv+r;}
+else if(k<17.5){vec3 r=p-pv;r.xz=rot(.27*c)*r.xz;mat2 y=rot(hd);r.xy=y*r.xy;n.xy=y*n.xy;p=pv+r;}
 if(k<18.5){mat2 t=rot(.17*W*sin(S)*(k>16.5&&k<17.5?0.:1.)),l=rot(-ln);p.xy=t*p.xy;n.xy=t*n.xy;p.z-=.9*s;p.xz=l*p.xz;n.xz=l*n.xz;p.z+=.9*s;}}
-p.z-=up*s*(.82*(1.-cos(W*sin(S)))*(1.-.75*G)-.06*G*abs(sin(S)));p.y-=.025*W*cos(S)*up*s;}
-void main(){vec3 p=aP,n=aN.xyz;float k=aV.w,hs=1.;vec3 pv=aV.xyz/256.;hd=i3.w;if(k>8.5){float q=floor((i3.w+2.)*.25);hd=i3.w-4.*q;if(q>0.)hs=.8+q*.01;}if(i2.w>90.){p*=i2.w-100.;pv*=i2.w-100.;}
+p.z-=(1.-c)*up*s*(.82*(1.-cos(W*sin(S)))*(1.-.75*G)-.06*G*abs(sin(S)));p.y-=.025*W*cos(S)*up*s;
+if(k>18.5&&p.z<.86*s){/* a skirt or a long shirt: shorter, and over the knees */float z=p.z/s;if(p.x>0.&&z<.72)p.x+=.2*c*s;p.z=z*(.86-.4*c)*s/.86;}else p.z-=.4*c*s;}
+void main(){vec3 p=aP,n=aN.xyz;float k=aV.w,hs=1.;vec3 pv=aV.xyz/256.;hd=i3.w;if(k>8.5){float b=floor((hd+2.)/256.);cw=b*.1;hd-=256.*b;float q=floor((hd+2.)*.25);hd-=4.*q;if(q>0.)hs=.8+q*.01;}if(i2.w>90.){p*=i2.w-100.;pv*=i2.w-100.;}
 if(k>.5){vec3 r=p-pv;float a=0.;
 if(k<2.5){a=i1.z;r.xz=rot(-a)*r.xz;n.xz=rot(-a)*n.xz;if(k>1.5){r.xy=rot(i1.w)*r.xy;n.xy=rot(i1.w)*n.xy;}}
 else if(k<6.5){float sg=(k<3.5||k>5.5)?1.:-1.;a=sin(i1.z)*i1.w*sg;r.xz=rot(a)*r.xz;n.xz=rot(a)*n.xz;}
