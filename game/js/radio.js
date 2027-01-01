@@ -137,7 +137,7 @@
   Rd.update = function (dt) {
     if (!ac || Rd.cur < 0 || (Rd.out && G.R.env.time - Rd.exitT > 2)) return; // nobody hears it: write no notes
     const st = S[Rd.cur]; const sp = 60 / st.tempo / 4;
-    if (G.state !== 'play') { nextT = Math.max(nextT, ac.currentTime + 0.05); return; }
+    if (!G.Game.live()) { nextT = Math.max(nextT, ac.currentTime + 0.05); return; }
     if (nextT < ac.currentTime - 0.5) nextT = ac.currentTime + 0.05; while (nextT < ac.currentTime + AHEAD()) {
       st.play(step % (st.steps * 8), nextT, sp); nextT += sp; step++;
     }

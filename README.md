@@ -117,7 +117,7 @@ Simple steps, for you and for your AI.
 
 **Phone or tablet:** hold it sideways. Left thumb walks or steers, right side of the screen looks around, buttons do the rest. *Menu → Phone controls* lets you choose: joystick, arrows, W A S D keys, steering wheel or tilting the phone. There you can also move and resize every button. Tap the small map for the big one. The back button of the phone goes one step back in the menus.
 
-**Laptop:** `W A S D` walk and drive, mouse looks, `F` gets in and out of a car, `E` talks, buys and reads, `1` to `7` or the wheel changes the weapon, `R` reloads, `Space` jumps or pulls the handbrake, `Shift` runs, `Z` puts your hands up when the police are after you, `M` map, `V` camera, `T` fly, `B` binoculars, `X` full screen, `Esc` pause. In a bus: `E` sit or stand, `F` get off (anywhere), `G` skip the trip. The full list is under *Controls* in the game.
+**Laptop:** `W A S D` walk and drive, mouse looks, `F` gets in and out of a car, `E` talks, buys and reads, `1` to `7` or the wheel changes the weapon, `R` reloads, `Space` jumps or pulls the handbrake, `Shift` runs, `Z` puts your hands up when the police are after you, `M` map, `V` camera, `T` fly, `B` binoculars, `O` your phone (camera, selfies with poses, photos you can download), `X` full screen, `Esc` pause. In a bus: `E` sit or stand, `F` get off (anywhere), `G` skip the trip. The full list is under *Controls* in the game.
 
 **Full screen:** press the orange button at the top right, or `X` on a laptop. The game then covers everything, without the browser bar. An iPhone does not allow this for web pages: tap *Share → Add to Home Screen* and open the game from there.
 

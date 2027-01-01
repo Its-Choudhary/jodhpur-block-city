@@ -1,12 +1,16 @@
 package io.github.itschoudhary.blockcity;
 
 import android.app.Activity;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.util.Log;
 import android.view.DisplayCutout;
 import android.view.View;
@@ -15,6 +19,7 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -28,6 +33,7 @@ import android.widget.Toast;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -85,6 +91,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setGeolocationEnabled(false);
         s.setUserAgentString(s.getUserAgentString() + " JodhpurApp/" + BuildConfig.VERSION_CODE);
+        web.addJavascriptInterface(new Photos(), "AppPhotos"); // only the game's own pages run in here, every other address is refused below
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new Client());
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -111,6 +118,35 @@ public class MainActivity extends Activity {
     }
 
     private void js(String s) { if (web != null) web.evaluateJavascript(s, null); }
+
+    /** Puts a photo of the phone in the game into the photos of the real phone, album "Jodhpur". It can only add pictures, never read or change others, and needs no permission (Android 10 and newer). */
+    private final class Photos {
+        @JavascriptInterface public boolean save(String name, String data) {
+            if (Build.VERSION.SDK_INT < 29 || name == null || data == null || data.length() > 24_000_000 || !name.matches("jodhpur_[A-Za-z0-9_-]{1,90}\\.jpg")) return false;
+            ContentResolver c = getContentResolver();
+            Uri u = null;
+            try {
+                byte[] b = Base64.decode(data, Base64.DEFAULT);
+                if (b.length < 4 || (b[0] & 255) != 0xFF || (b[1] & 255) != 0xD8) return false; // pictures only
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Images.Media.DISPLAY_NAME, name);
+                v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                v.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Jodhpur");
+                v.put(MediaStore.Images.Media.IS_PENDING, 1);
+                u = c.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                if (u == null) return false;
+                try (OutputStream o = c.openOutputStream(u)) { if (o == null) throw new IOException("no file"); o.write(b); }
+                v.clear();
+                v.put(MediaStore.Images.Media.IS_PENDING, 0);
+                c.update(u, v, null, null);
+                return true;
+            } catch (IOException | RuntimeException e) {
+                Log.w(TAG, "photo: " + e);
+                if (u != null) try { c.delete(u, null, null); } catch (RuntimeException x) { Log.w(TAG, "photo left over: " + x); }
+                return false;
+            }
+        }
+    }
 
     private final class Client extends WebViewClient {
         @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest q) {

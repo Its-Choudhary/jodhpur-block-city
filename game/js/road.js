@@ -125,7 +125,7 @@
   };
   const lookOf = (d, u) => Math.min(52, 14 + d.l / 2 + u * 1.2 + (u * u) / 4.4);
   const sense = (v, ai) => {
-    const q = ai.q, d = v.d, hw = d.w / 2, hl = d.l / 2, x = v.x, y = v.y, v0 = v.fwd, look = lookOf(d, v0), iv = (ai.d - q.d0) / D, i0 = Math.max(0, Math.floor(iv - (hl + 5) / D)), i1 = Math.min(q.n, Math.ceil(iv + look / D)), L = V.all || V.list, cx = Math.cos(v.a), sx = Math.sin(v.a); en = 0; ai.nb.length = 0; ai.gap = 99; ai.gv = 0; ai.kind = 0; ai.by = null; ai.gd = 99; ai.gt = 0; ai.gb = null; let give = null;
+    const q = ai.q, d = v.d, hw = d.w / 2, hl = d.l / 2, x = v.x, y = v.y, v0 = v.fwd, look = lookOf(d, v0), iv = (ai.d - q.d0) / D, i0 = Math.max(0, Math.floor(iv - (hl + 5) / D)), i1 = Math.min(q.n, Math.ceil(iv + look / D)), L = V.around(x, y, look + 1), cx = Math.cos(v.a), sx = Math.sin(v.a); en = 0; ai.nb.length = 0; ai.gap = 99; ai.gv = 0; ai.kind = 0; ai.by = null; ai.gd = 99; ai.gt = 0; ai.gb = null; let give = null;
     // speed for the bends ahead
     let vc = 99; for (let i = Math.max(0, iv | 0); i < i1; i++) if (q.v[i] < 90) vc = Math.min(vc, Math.sqrt(q.v[i] * q.v[i] + 3.4 * Math.max(0, (i - iv) * D - hl * 0.6))); ai.vc = vc;
     const rail = [];

@@ -115,7 +115,7 @@
 
   const q0 = () => (R.q.fx === undefined ? 1 : R.q.fx);
   S.update = (dt) => {
-    if (G.state !== 'play') return; if ((told -= dt) <= 0) { told = 5; S.year = S.which(Date.now()) || S.force; } const e = R.env, story = G.Story && G.Story.tod !== null; S.on = S.year && !story ? 1 : 0; e.fest = 0; if (!S.on) { crowd = null; own.length = 0; return; } wait -= dt; F[0] = F[1] = F[2] = 0; if (S.can() && G.In.hit('btime')) S.light(); crackers(q0());
+    if (!G.Game.live()) return; if ((told -= dt) <= 0) { told = 5; S.year = S.which(Date.now()) || S.force; } const e = R.env, story = G.Story && G.Story.tod !== null; S.on = S.year && !story ? 1 : 0; e.fest = 0; if (!S.on) { crowd = null; own.length = 0; return; } wait -= dt; F[0] = F[1] = F[2] = 0; if (S.can() && G.In.hit('btime')) S.light(); crackers(q0());
     const s = (G.tod > 12 ? G.tod - 24 : G.tod) * 75, q = R.q.fx === undefined ? 1 : R.q.fx, n = e.night; words(s); e.fest = n > 0.12 && q > 0 ? n : 0; if (n < 0.1) { crowd = null; site = null; fade = 0; return; }
     fire(s, q); if (s > -356 && s < 330) { drones(s, dt, q); if (q > 0) beams(s); lanterns(s, q); jets(s, q); } party(s, dt, q); people(s, dt); for (let i = 0; i < 3; i++) { const f = Math.min(0.42, F[i] * 0.3) * n; e.amb[i] += f; e.top[i] += f * 0.12; }
   };

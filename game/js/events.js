@@ -138,6 +138,6 @@
   const LIST = [['race', 0.8, 1.6, 2.6, 0], ['convoy', 1, 1.6, 0.6, 0], ['speed', 1.6, 1, 0.5, 0], ['arrest', 1.1, 1.3, 1.3, 1], ['brawl', 1.2, 1.4, 0.5, 1], ['bump', 1.5, 1.3, 0.3, 1], ['push', 1.2, 0.8, 0.4, 1], ['baraat', 0.15, 2, 0.7, 1]]; let last = '', last2 = '';
   S.some = (dn, h) => { const c = h >= 6 && h < 17 ? 1 : h >= 17 && h < 23 ? 2 : 3, Q = LIST.filter((q) => q[0] !== last && q[0] !== last2 && (!q[4] || dn > 45)); let t = 0; for (const q of Q) t += q[c]; let r = rnd() * t; for (const q of Q) if ((r -= q[c]) <= 0) { if (!S[q[0]]()) return false; last2 = last; last = q[0]; return true; } return false; };
   S.blips = () => { const o = [], E = X.ev; if (S.open()) o.push({ x: SPOT.x, y: SPOT.y, c: '#ffd36b', far: 1, t: 'C', s: 7, n: 'Luxury car show (till 9 pm)' }); if (E && E.up && !(E.k === 'convoy') && far(E) < 150) o.push({ x: E.x, y: E.y, c: '#ffffff', s: 4 }); return o; };
-  S.update = (dt) => { if (G.state !== 'play') return; show(dt); for (let i = flash.length - 1; i >= 0; i--) { const f = flash[i]; R.sprite(1, f[0], f[1], f[2], 2.4, 1, 1, 1, Math.min(1, f[3] * 9), 1); if ((f[3] -= dt) < 0) flash.splice(i, 1); } };
+  S.update = (dt) => { if (!G.Game.live()) return; show(dt); for (let i = flash.length - 1; i >= 0; i--) { const f = flash[i]; R.sprite(1, f[0], f[1], f[2], 2.4, 1, 1, 1, Math.min(1, f[3] * 9), 1); if ((f[3] -= dt) < 0) flash.splice(i, 1); } };
   S.places = { CX, CY, PLACE, PEOPLE, DISC, E2, nor };
 })();
