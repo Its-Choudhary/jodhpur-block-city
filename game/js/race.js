@@ -178,7 +178,7 @@
   };
   S.update = (dt) => {
     if (!hooked) hook();
-    if (G.In.hit('race')) { if (S.inv) yes(); else if (S.racing()) S.back(); else if (!why() || r) S.menu(() => H.resume()); else H.toast(why()); }
+    if (G.In.hit('race')) { if (G.Duty.on) G.Duty.radio(); else if (S.inv) yes(); else if (S.racing()) S.back(); else if (!why() || r) S.menu(() => H.resume()); else H.toast(why()); }
     if (r && r.st === 'ask') { if (r.host >= 0 && (!N.all.has(r.host) || performance.now() - r.t0 > 90000)) { over(); H.toast('The race did not start'); } else if (r.host < 0 && performance.now() - r.t0 > 90000) { if ([...r.ans.values()].includes(1)) launch(); else stop('Nobody joined'); } }
     if (!S.racing()) { if ((tH -= dt) < 0) { tH = 0.2; if (box || S.inv) hud(); } return; }
     const T = now(), t = r.t, v = pl.veh; if (r.st === 'grid' && T >= 0) r.st = 'go'; const on = v && v === S.car;

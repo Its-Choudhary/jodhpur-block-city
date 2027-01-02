@@ -29,6 +29,7 @@ else if(q>5.5&&q<6.5){float t=clamp(S*.4,0.,1.);h=d>0.?-.3:.36;kn=.34;ln=.12*t;i
 else if(q>6.5&&q<7.5){float t=sin(S)*W*.12;if(d>0.){sh=.12+t;el=1.2;sw=.3;}else{sh=.62+t;el=.95;sw=.75;}}
 else if(q>7.5&&q<8.5){h=d>0.?.12:1.5;kn=d>0.?1.62:1.52;up=0.;ln=.06;if(d>0.){sh=1.5;el=0.;sw=.1;}else{sh=1.3;el=.22;sw=.62;}}
 else if(q>8.5&&q<9.5){h=d>0.?1.05:-.2;kn=d>0.?1.45:.8;sh=d>0.?-.55:.75;el=.8;up=0.;ln=.1;}
+else if(q>22.5){/* hands behind the back */sh=-.5;el=.5;sw=-.42;}
 else if(q>11.5){/* phone: right hand holds it (step phase = how high), left hand does the pose; from 18 both hands */
 h=d>0.?.05:-.06;kn=.05;ln=0.;up=0.;if(q<17.5){if(d>0.){sh=1.22+S;el=.05;sw=.02;}else if(q<12.5){sh=.06;el=.22;}else if(q<13.5){sh=.62;el=2.2;sw=-.3;}else if(q<14.5){sh=.85;el=1.35;sw=-.12;}else if(q<15.5){sh=1.62;el=2.3;sw=-.95;}else if(q<16.5){sh=2.8;el=.12;sw=-.3;}else{sh=1.62;el=.04;sw=-1.35;}}
 else if(q<18.5){sh=.72;el=1.42;sw=.62;}else if(q<19.5){sh=d>0.?.5:.62;el=1.15;sw=d>0.?1.0:.92;}else if(q<20.5){sh=-.4;el=1.35;sw=-.7;}else if(q<21.5){sh=1.;el=.95;sw=.3;}else if(d>0.){sh=.62;el=1.35;sw=.4;}else{sh=.06;el=.22;}}
